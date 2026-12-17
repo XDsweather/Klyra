@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Klyra Business — Agentlar daraxti</title>
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/pages.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content" data-i18n="skip_to_main">Asosiy kontentga o'tish</a>
+
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-col">
+      <header id="app-topbar" class="topbar"></header>
+      <div id="cloud-warning-banner" class="cloud-banner" role="alert" hidden></div>
+
+      <main id="main-content" class="page-content">
+        <div class="page-header">
+          <div>
+            <h2 class="page-title" data-i18n="agents_title">Agentlar Daraxti</h2>
+            <p class="page-subtitle" data-i18n="agents_subtitle">Menejer orkestratori va ixtisoslashgan sub-agentlar iyerarxiyasi.</p>
+          </div>
+        </div>
+
+        <div class="agents-layout">
+          <section class="panel" aria-labelledby="tree-panel-title">
+            <div class="panel-header">
+              <h3 id="tree-panel-title" class="panel-title">
+                <svg class="ic" width="18" height="18" aria-hidden="true"><use href="vendor/icons.svg#network"/></svg>
+                <span>Tashkiliy tuzilma</span>
+              </h3>
+            </div>
+            <div class="panel-body">
+              <div id="org-tree" class="org-tree"></div>
+            </div>
+          </section>
+
+          <section class="panel" aria-labelledby="inspector-panel-title">
+            <div class="panel-header">
+              <h3 id="inspector-panel-title" class="panel-title">
+                <svg class="ic" width="18" height="18" aria-hidden="true"><use href="vendor/icons.svg#info"/></svg>
+                <span data-i18n="agents_inspector">Agent tafsilotlari</span>
+              </h3>
+            </div>
+            <div class="panel-body" id="agent-inspector">
+              <p class="empty-state" data-i18n="agents_select_hint">Tafsilotlarni ko'rish uchun daraxtdagi agentni bosing.</p>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="./js/icons.js"></script>
+  <script src="./js/i18n.js"></script>
+  <script src="./js/mock-data.js"></script>
+  <script src="./js/api.js"></script>
+  <script src="./js/shell.js"></script>
+  <script src="./js/chat-widget.js"></script>
+  <script src="./js/agents.js"></script>
+</body>
+</html>

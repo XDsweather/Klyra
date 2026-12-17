@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Klyra Business — Hujjat arxivi</title>
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/pages.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content" data-i18n="skip_to_main">Asosiy kontentga o'tish</a>
+
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-col">
+      <header id="app-topbar" class="topbar"></header>
+      <div id="cloud-warning-banner" class="cloud-banner" role="alert" hidden></div>
+
+      <main id="main-content" class="page-content">
+        <div class="page-header">
+          <div>
+            <h2 class="page-title" data-i18n="archive_title">Hujjat arxivi (RAG)</h2>
+            <p class="page-subtitle" data-i18n="archive_subtitle">Rolga asoslangan kirish nazorati: har bir javob ruxsat etilgan hujjat sahifasiga tayanadi.</p>
+          </div>
+        </div>
+
+        <div class="archive-grid">
+          <section class="panel" aria-labelledby="arch-upload-heading">
+            <div class="panel-header">
+              <h3 id="arch-upload-heading" class="panel-title">
+                <svg class="ic" width="18" height="18" aria-hidden="true"><use href="vendor/icons.svg#upload"/></svg>
+                <span data-i18n="archive_upload_title">Hujjat yuklash (.docx / .pdf)</span>
+              </h3>
+            </div>
+            <div class="panel-body">
+              <form id="archive-upload-form" class="form-field" style="gap:16px;">
+                <div class="dropzone" id="arch-dropzone">
+                  <input id="arch-file-input" type="file" accept=".docx,.pdf" aria-label="Hujjat faylini tanlash" />
+                  <div style="color:var(--accent-hover);margin-bottom:8px;display:grid;place-items:center;" aria-hidden="true">
+                    <svg class="ic" width="28" height="28"><use href="vendor/icons.svg#file-text"/></svg>
+                  </div>
+                  <div style="font-weight:700;">.docx yoki .pdf faylni tashlang yohud tanlang</div>
+                  <div id="arch-file-badge" class="badge badge-accent" style="margin-top:10px;" hidden></div>
+                </div>
+
+                <div>
+                  <div class="form-label" style="margin-bottom:8px;" data-i18n="archive_roles_label">Kirish rollari:</div>
+                  <div class="role-checks">
+                    <label class="role-check-item"><input type="checkbox" name="roles" value="owner" checked /> <span>Rahbar (owner)</span></label>
+                    <label class="role-check-item"><input type="checkbox" name="roles" value="manager" checked /> <span>Menejer (manager)</span></label>
+                    <label class="role-check-item"><input type="checkbox" name="roles" value="warehouse" /> <span>Omborchi (warehouse)</span></label>
+                    <label class="role-check-item"><input type="checkbox" name="roles" value="staff" /> <span>Xodim (staff)</span></label>
+                  </div>
+                </div>
+
+                <div id="arch-upload-status" class="badge badge-ok" hidden></div>
+                <button type="submit" id="arch-upload-btn" class="btn btn-primary" data-i18n="archive_upload_btn">Arxivga yuklash</button>
+              </form>
+            </div>
+          </section>
+
+          <section class="panel" aria-labelledby="arch-ask-heading">
+            <div class="panel-header">
+              <h3 id="arch-ask-heading" class="panel-title">
+                <svg class="ic" width="18" height="18" aria-hidden="true"><use href="vendor/icons.svg#search"/></svg>
+                <span data-i18n="archive_ask_title">Arxivdan so'rash</span>
+              </h3>
+            </div>
+            <div class="panel-body">
+              <form id="archive-ask-form" class="form-field" style="gap:14px;">
+                <div class="form-field">
+                  <label class="form-label" for="ask-role" data-i18n="archive_role_label">Foydalanuvchi roli</label>
+                  <select id="ask-role" name="role" class="form-select">
+                    <option value="owner">owner — Rahbar (barcha hujjatlar)</option>
+                    <option value="manager">manager — Bo'lim boshlig'i</option>
+                    <option value="warehouse">warehouse — Ombor mudiri</option>
+                    <option value="staff">staff — Oddiy xodim (cheklangan)</option>
+                  </select>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="ask-question" data-i18n="archive_question_label">Savolingiz</label>
+                  <input id="ask-question" name="question" type="text" class="form-input" autocomplete="off" placeholder="Masalan: Mehnat ta'tili necha kun?…" required />
+                </div>
+
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                  <button type="button" class="chat-chip js-sample-q" data-q="Mehnat ta'tili necha kun?">Mehnat ta'tili necha kun?</button>
+                  <button type="button" class="chat-chip js-sample-q" data-q="Shartnoma bo'yicha to'lov muddati necha kun?">Shartnoma to'lov muddati?</button>
+                  <button type="button" class="chat-chip js-sample-q" data-q="Ombor minimal zaxira chegarasi necha foiz?">Ombor zaxira chegarasi?</button>
+                </div>
+
+                <button type="submit" id="arch-ask-btn" class="btn btn-primary" data-i18n="archive_ask_btn">Javob olish</button>
+              </form>
+
+              <div id="archive-answer-box" class="answer-box" hidden aria-live="polite">
+                <div id="archive-answer-text" style="line-height:1.55;"></div>
+                <div id="archive-sources" class="source-chips"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="./js/icons.js"></script>
+  <script src="./js/i18n.js"></script>
+  <script src="./js/mock-data.js"></script>
+  <script src="./js/api.js"></script>
+  <script src="./js/shell.js"></script>
+  <script src="./js/chat-widget.js"></script>
+  <script src="./js/archive.js"></script>
+</body>
+</html>

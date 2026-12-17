@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Klyra Business — AI sozlamalari</title>
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/pages.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content" data-i18n="skip_to_main">Asosiy kontentga o'tish</a>
+
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-col">
+      <header id="app-topbar" class="topbar"></header>
+      <div id="cloud-warning-banner" class="cloud-banner" role="alert" hidden></div>
+
+      <main id="main-content" class="page-content">
+        <div class="page-header">
+          <div>
+            <h2 class="page-title" data-i18n="settings_title">AI Sozlamalari</h2>
+            <p class="page-subtitle" data-i18n="settings_subtitle">Sukut bo'yicha 100% lokal Ollama ishlaydi. Bulutli provayderlar faqat o'z API kalitingiz bilan (BYOK).</p>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:20px;max-width:920px;">
+          <section class="panel" aria-labelledby="settings-form-title">
+            <div class="panel-header">
+              <h3 id="settings-form-title" class="panel-title">
+                <svg class="ic" width="18" height="18" aria-hidden="true"><use href="vendor/icons.svg#settings"/></svg>
+                <span>LLM Provayder</span>
+              </h3>
+            </div>
+            <div class="panel-body">
+              <div id="settings-mode-alert" class="settings-alert is-local" role="status"></div>
+
+              <form id="settings-form" class="form-field" style="gap:18px;">
+                <div>
+                  <div class="form-label" style="margin-bottom:10px;" data-i18n="settings_provider">AI Provayder</div>
+                  <div class="provider-grid" id="provider-grid" role="radiogroup" aria-label="AI Provayder">
+                    <button type="button" class="provider-card is-selected" data-provider="ollama">
+                      <strong style="display:inline-flex;align-items:center;gap:7px;">
+                        <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#cpu"/></svg>
+                        <span>Ollama</span>
+                      </strong>
+                      <span class="form-help">Lokal · Offline</span>
+                    </button>
+                    <button type="button" class="provider-card" data-provider="gemini">
+                      <strong style="display:inline-flex;align-items:center;gap:7px;">
+                        <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#cloud"/></svg>
+                        <span>Gemini</span>
+                      </strong>
+                      <span class="form-help">Cloud · BYOK</span>
+                    </button>
+                    <button type="button" class="provider-card" data-provider="deepseek">
+                      <strong style="display:inline-flex;align-items:center;gap:7px;">
+                        <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#cloud"/></svg>
+                        <span>DeepSeek</span>
+                      </strong>
+                      <span class="form-help">Cloud · BYOK</span>
+                    </button>
+                    <button type="button" class="provider-card" data-provider="claude">
+                      <strong style="display:inline-flex;align-items:center;gap:7px;">
+                        <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#cloud"/></svg>
+                        <span>Claude</span>
+                      </strong>
+                      <span class="form-help">Cloud · BYOK</span>
+                    </button>
+                    <button type="button" class="provider-card" data-provider="openai">
+                      <strong style="display:inline-flex;align-items:center;gap:7px;">
+                        <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#cloud"/></svg>
+                        <span>OpenAI</span>
+                      </strong>
+                      <span class="form-help">Cloud · BYOK</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="set-model" data-i18n="settings_model">Model nomi</label>
+                  <input id="set-model" name="model" type="text" class="form-input mono" autocomplete="off" spellcheck="false" placeholder="qwen2.5:14b…" required />
+                  <div id="model-presets" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;"></div>
+                  <span id="model-hw-hint" class="form-help">Mac (Start Box): &lt;=8B; 14B faqat GPU Box uchun</span>
+                </div>
+
+                <div class="form-field" id="apikey-group" hidden>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                    <label class="form-label" for="set-apikey" data-i18n="settings_apikey">API Kalit (BYOK)</label>
+                    <span id="key-set-badge" class="badge badge-ok" hidden data-i18n="settings_apikey_set">Kalit saqlangan</span>
+                  </div>
+                  <div style="display:flex;gap:8px;">
+                    <input id="set-apikey" name="api_key" type="password" class="form-input mono" autocomplete="off" spellcheck="false" placeholder="Yangi API kalit kiriting (ixtiyoriy)…" />
+                    <button type="button" id="toggle-key-btn" class="btn btn-ghost" aria-label="Kalitni ko'rsatish">
+                      <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#eye"/></svg>
+                    </button>
+                  </div>
+                  <span class="form-help">Kalit faqat lokal qurilmada saqlanadi va hech qachon loglarga yozilmaydi.</span>
+                </div>
+
+                <!-- Per-Agent Model Overrides -->
+                <div class="form-field">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#sliders-horizontal"/></svg>
+                    <span class="form-label" style="margin:0;" data-i18n="settings_agent_models">Har bir agent uchun model (ixtiyoriy)</span>
+                  </div>
+                  <span class="form-help" data-i18n="settings_agent_models_desc">Kerakli agentga alohida provayder va model biriktirishingiz mumkin.</span>
+                  <div id="agent-overrides-grid" class="agent-overrides-grid"></div>
+                </div>
+
+                <div>
+                  <button type="submit" id="settings-save-btn" class="btn btn-primary" data-i18n="settings_save">Sozlamalarni saqlash</button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          <!-- LAN URL & QR Panel (visible when /api/health returns lan_url) -->
+          <section id="lan-qr-panel" class="panel" aria-labelledby="lan-qr-title" hidden>
+            <div class="panel-header">
+              <h3 id="lan-qr-title" class="panel-title">
+                <svg class="ic" width="18" height="18" aria-hidden="true"><use href="vendor/icons.svg#wifi"/></svg>
+                <span data-i18n="settings_lan_title">Lokal tarmoq (LAN) havolasi</span>
+              </h3>
+            </div>
+            <div class="panel-body">
+              <div class="lan-qr-layout">
+                <div style="display:flex;flex-direction:column;gap:10px;min-width:0;">
+                  <p style="margin:0;color:var(--text-secondary);font-size:var(--text-sm);" data-i18n="settings_lan_desc">
+                    Hakamlar va telefonlar bir xil Wi-Fi orqali skanerlab kirishi mumkin:
+                  </p>
+                  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;">
+                    <a id="lan-url-link" href="#" target="_blank" rel="noopener" class="mono" style="color:var(--text-primary);text-decoration:underline;font-weight:700;word-break:break-all;"></a>
+                    <button type="button" id="lan-copy-btn" class="btn btn-sm">
+                      <svg class="ic" width="14" height="14" aria-hidden="true"><use href="vendor/icons.svg#copy"/></svg>
+                      <span data-i18n="settings_lan_copy">Nusxalash</span>
+                    </button>
+                  </div>
+                </div>
+                <div id="lan-qr-box" class="lan-qr-box" aria-label="LAN QR kod"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="./vendor/qrcode.min.js"></script>
+  <script src="./js/icons.js"></script>
+  <script src="./js/i18n.js"></script>
+  <script src="./js/mock-data.js"></script>
+  <script src="./js/api.js"></script>
+  <script src="./js/shell.js"></script>
+  <script src="./js/chat-widget.js"></script>
+  <script src="./js/settings.js"></script>
+</body>
+</html>

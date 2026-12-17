@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Klyra Business — Tariflar</title>
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/pages.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content" data-i18n="skip_to_main">Asosiy kontentga o'tish</a>
+
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-col">
+      <header id="app-topbar" class="topbar"></header>
+      <div id="cloud-warning-banner" class="cloud-banner" role="alert" hidden></div>
+
+      <main id="main-content" class="page-content">
+        <div class="page-header">
+          <div>
+            <h2 class="page-title" data-i18n="tariffs_title">Klyra Business Tariflari</h2>
+            <p class="page-subtitle" data-i18n="tariffs_subtitle">Kichik biznes AI'ni obunaga oladi, katta korxona AI'ga egalik qiladi.</p>
+          </div>
+        </div>
+
+        <section class="tariffs-grid" aria-label="Tarif rejalari">
+          <!-- Start -->
+          <article class="tariff-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <h3 style="margin:0;font-size:var(--text-lg);font-weight:800;">Start</h3>
+              <span class="badge">Do'kon / Kafe</span>
+            </div>
+            <div class="tariff-price" data-i18n="price_after_pilot">Narx: pilotdan keyin</div>
+            <p style="margin:0;color:var(--text-secondary);font-size:var(--text-sm);">
+              Klyra Box qurilmasi + 3 oylik / yillik obuna yoki bir martalik xarid.
+            </p>
+            <ul class="tariff-features">
+              <li><svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg><span>Klyra Box lokal qurilmasi</span></li>
+              <li><svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg><span>2 daqiqada Excel orqali ulash</span></li>
+              <li><svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg><span>Menejer, Sotuvchi va Xavfsizlik</span></li>
+              <li><svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg><span>100% offline va maxfiylik</span></li>
+            </ul>
+            <button type="button" class="btn js-choose-tariff" data-tier="Start">Tanlash · Start</button>
+          </article>
+
+          <!-- Medium -->
+          <article class="tariff-card is-featured">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <h3 style="margin:0;font-size:var(--text-lg);font-weight:800;">Medium</h3>
+              <span class="badge badge-accent">Eng ommabop</span>
+            </div>
+            <div class="tariff-price" data-i18n="price_after_pilot">Narx: pilotdan keyin</div>
+            <p style="margin:0;color:var(--text-secondary);font-size:var(--text-sm);">
+              Kengaytirilgan Klyra Box + 3 oylik / yillik obuna yoki bir martalik xarid.
+            </p>
+            <ul class="tariff-features">
+              <li><svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg><span>Start paketidagi barcha imkoniyatlar</span></li>
+              <li><svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg><span>Kamera nazorati (kaska, jilet, zona)</span></li>
+              <li><svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg><span>Ombor, Marketing va Hisobot agentlari</span></li>
+              <li><svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg><span>BYOK — istalgan cloud AI kaliti</span></li>
+            </ul>
+            <button type="button" class="btn btn-primary js-choose-tariff" data-tier="Medium">Tanlash · Medium</button>
+          </article>
+
+          <!-- Enterprise -->
+          <article class="tariff-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <h3 style="margin:0;font-size:var(--text-lg);font-weight:800;">Enterprise</h3>
+              <span class="badge badge-ok">Zavod / Korxona</span>
+            </div>
+            <div class="tariff-price" data-i18n="price_after_pilot">Narx: pilotdan keyin</div>
+            <p style="margin:0;color:var(--text-secondary);font-size:var(--text-sm);">
+              On-prem server + servis shartnomasi (6 oy / 1 / 2 / 5 yil) + pullik pilot.
+            </p>
+            <ul class="tariff-features">
+              <li><svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg><span>Shaxsiy on-prem server (korxona mulki)</span></li>
+              <li><svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg><span>Rolga asoslangan hujjat arxivi (RAG)</span></li>
+              <li><svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg><span>Bo'limlar daraxti va ko'p kamerali SHHV</span></li>
+              <li><svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg><span>1C / ERP tizimlar bilan integratsiya</span></li>
+            </ul>
+            <button type="button" class="btn js-choose-tariff" data-tier="Enterprise">Pilot so'rash · Enterprise</button>
+          </article>
+        </section>
+
+        <section class="panel">
+          <div class="panel-body" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
+            <div>
+              <div style="font-weight:700;">Daromad modeli</div>
+              <div style="color:var(--text-secondary);font-size:var(--text-sm);margin-top:3px;">Jihoz · Obuna · Litsenziya · Yangilanish · Servis xizmati</div>
+            </div>
+            <div class="badge badge-accent" style="padding:7px 14px;">
+              "Kichik biznes AI'ni obunaga oladi, katta korxona AI'ga egalik qiladi."
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="./js/icons.js"></script>
+  <script src="./js/i18n.js"></script>
+  <script src="./js/mock-data.js"></script>
+  <script src="./js/api.js"></script>
+  <script src="./js/shell.js"></script>
+  <script src="./js/chat-widget.js"></script>
+  <script src="./js/tariffs.js"></script>
+</body>
+</html>

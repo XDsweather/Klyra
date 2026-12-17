@@ -1,0 +1,2 @@
+-r backend/core-requirements.txt
+-r backend/vision-requirements.txt
