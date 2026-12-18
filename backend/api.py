@@ -1,13 +1,13 @@
 """Klyra Business v0.0.1 HTTP contract. Run one worker on loopback."""
 
 import asyncio
-import hmac
 import os
 import re
-import secrets
-import time
 from contextlib import asynccontextmanager
 from typing import Literal
+from urllib.parse import quote
+from zipfile import ZipFile
+import json
 
 from fastapi import FastAPI, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
@@ -16,10 +16,11 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import bot, camera_worker, db, eventbus, llm, security
+from . import accounts, bot, camera_worker, db, eventbus, llm, security
 from . import config as cfg
 from .agents.manager import Manager, tree
 from .seed import seed
+from .voice import router as voice_router
 
 
 @asynccontextmanager
@@ -27,7 +28,6 @@ async def lifespan(app):
     await seed()
     app.state.manager = Manager()
     app.state.logins = security.Limiter()
-    app.state.tokens = {}
     eventbus.reset()
     services = [
         eventbus.dispatch(app.state.manager, bot),
@@ -60,6 +60,8 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None,
 )
+app.include_router(accounts.router)
+app.include_router(voice_router)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=cfg.network.hosts(cfg.LAN_IP))
 
 
@@ -79,10 +81,11 @@ async def authenticate(request: Request, call_next):
             "http://" + request.headers.get("host", ""),
         ):
             return JSONResponse({"ok": False}, 403)
-        if path != "/api/login":
-            token = request.cookies.get("klyra_session", "")
-            if app.state.tokens.get(token, 0) < time.monotonic():
-                return JSONResponse({"ok": False}, 401)
+        if path not in accounts.PUBLIC:
+            status = await asyncio.to_thread(accounts.lookup_session, request.cookies.get("klyra_session",""))
+            error = accounts.bind(request, status)
+            if error:
+                return JSONResponse({"ok":False}, error)
         length = request.headers.get("content-length", "0")
         if not length.isdecimal() or len(length) > 15:
             return JSONResponse({"ok": False}, 400)
@@ -92,6 +95,11 @@ async def authenticate(request: Request, call_next):
     if protected:
         r.headers["Cache-Control"] = "no-store"
     r.headers["X-Content-Type-Options"] = "nosniff"
+    r.headers["X-Frame-Options"] = "DENY"
+    r.headers["Referrer-Policy"] = "no-referrer"
+    r.headers["Permissions-Policy"] = "camera=(), microphone=(self)"
+    r.headers["Content-Security-Policy"] = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                                            "img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
     return r
 
 
@@ -103,13 +111,9 @@ class Simulation(BaseModel):
 async def simulate(body: Simulation):
     from .demo import simulate_event
 
-    if not cfg.DEMO_MODE:
+    if not cfg.DEMO_MODE or (db.current_org.get() and not db.demo_slug(oid())):
         raise HTTPException(403, "Demo mode only")
     return await simulate_event(app.state.manager, body.type)
-
-
-class Login(BaseModel):
-    password: str = Field(max_length=256)
 
 
 class Choice(BaseModel):
@@ -145,20 +149,6 @@ class Settings(BaseModel):
     agent_models: dict[str, ModelChoice] | None = None
 
 
-@app.post("/api/login")
-async def login(body: Login, request: Request, response: Response):
-    if not app.state.logins.allow(request.client.host, 20):
-        return JSONResponse({"ok": False}, 429)
-    if not cfg.PASSWORD or not hmac.compare_digest(body.password.encode(), cfg.PASSWORD.encode()):
-        return JSONResponse({"ok": False}, 401)
-    token = secrets.token_urlsafe(32)
-    stamp = time.monotonic()
-    app.state.tokens = {k: v for k, v in app.state.tokens.items() if v > stamp}
-    app.state.tokens[token] = stamp + 28800
-    response.set_cookie("klyra_session", token, httponly=True, samesite="strict", max_age=28800)
-    return {"ok": True}
-
-
 @app.get("/api/business")
 async def business():
     return db.business()
@@ -176,7 +166,11 @@ async def stats():
 
 @app.get("/api/feed")
 async def feed(after_id: int = Query(0, ge=0, le=2**63 - 1)):
-    return db.feed(oid(), after_id)
+    data = db.feed(oid(), after_id)
+    if db.current_role.get() != "owner":
+        for row in data:
+            row["text"] = "Agent vazifasi"
+    return data
 
 
 @app.get("/api/alerts")
@@ -186,12 +180,12 @@ async def alerts(limit: int = Query(20, ge=1, le=500)):
 
 @app.get("/api/orders")
 async def orders(limit: int = Query(20, ge=1, le=500)):
-    return db.orders(oid(), limit)
+    return db.orders(oid(), limit) if db.current_role.get()=="owner" else []
 
 
 @app.get("/api/approvals")
 async def approvals():
-    return db.approvals(oid())
+    return db.approvals(oid()) if db.current_role.get() == "owner" else []
 
 
 @app.post("/api/approvals/{id}")
@@ -201,9 +195,14 @@ async def decide(id: int, body: Choice):
 
 @app.post("/api/chat")
 async def chat(body: Chat):
-    owner = body.text.startswith("/")
+    privileged = db.current_role.get() == "owner"
+    owner = privileged and body.text.startswith("/")
+    if not privileged and body.text.lower().startswith("/stock") and "=" in body.text:
+        raise HTTPException(403)
+    uid = str(db.current_user.get() or db.current_session.get())
     result = await app.state.manager.chat(
-        "web:" + body.session_id, body.text, owner, "owner" if owner else "staff"
+        "web:" + uid + ":" + body.session_id, body.text, owner, "owner" if privileged else "staff",
+        {"dashboard": True}
     )
     return {"reply": result["reply"], "task_id": result["task_id"]}
 
@@ -214,6 +213,8 @@ async def onboard(
 ):
     from .onboarding import onboard_file
 
+    if db.current_user.get():
+        raise HTTPException(403)
     n, agents = await onboard_file(file, name, type, tone, hours)
     return dict(ok=True, products_count=n, agents=agents)
 
@@ -222,16 +223,45 @@ async def onboard(
 async def upload(file: UploadFile, access_roles: str = Form()):
     from .agents.archive import upload_document
 
-    count = await upload_document(oid(), file, access_roles)
+    from .onboarding import import_if_catalog
+    org = oid()
+    catalog = await import_if_catalog(file, org)
+    count = await upload_document(org, file, access_roles)
+    if catalog:
+        db.replace_catalog(org, catalog)
     return dict(ok=True, chunks=count)
 
 
 @app.post("/api/archive/ask")
 async def ask(body: Ask):
+    role = body.role if db.current_role.get() == "owner" else "staff"
     r = await app.state.manager.chat(
-        "web:archive:" + body.role, "/ask " + body.question, True, body.role
+        "web:archive:" + str(db.current_session.get()) + role, "/ask " + body.question, True, role
     )
     return {"answer": r["reply"], "sources": r["sources"]}
+
+
+@app.get("/api/documents/{did}")
+def original_document(did: int):
+    from pathlib import Path
+    if not 0<did<2**63:
+        raise HTTPException(404)
+    result=db.rows("SELECT title,file_path,access_roles_json FROM documents WHERE org_id=? AND id=?",oid(),did)
+    role="owner" if db.current_role.get()=="owner" else "staff"
+    if not result or role not in json.loads(result[0]["access_roles_json"]):
+        raise HTTPException(404)
+    file=result[0]
+    name=file["file_path"]
+    if name.startswith("demo/"):
+        folder,source,member=name.split("/",2)
+        if source!=db.demo_slug(oid())+".zip":
+            raise HTTPException(404)
+        with ZipFile(cfg.DATA/folder/source) as arc:
+            return Response(arc.read(member),media_type="application/octet-stream",
+                headers={"Content-Disposition":"attachment; filename*=UTF-8''"+quote(file["title"])})
+    if not name or Path(name).name!=name:
+        raise HTTPException(404)
+    return FileResponse(cfg.STATE/"documents"/name,media_type="application/octet-stream",filename=file["title"])
 
 
 @app.get("/api/archive/drafts/{aid}")
@@ -275,6 +305,7 @@ async def settings(body: Settings):
 async def health():
     return dict(
         llm=await llm.health(),
+        hosts=llm.host_status(),
         **llm.runtime(),
         camera=eventbus.services["camera"],
         camera_source=eventbus.services["camera_source"],
@@ -310,6 +341,10 @@ else:
 
 
 if (cfg.ROOT / "static").is_dir():
+    @app.get("/")
+    async def home():
+        return FileResponse(cfg.ROOT / "static/landing.html")
+
     app.mount("/static", StaticFiles(directory=cfg.ROOT / "static"), name="static")
     app.mount("/", StaticFiles(directory=cfg.ROOT / "static", html=True), name="dashboard")
 else:

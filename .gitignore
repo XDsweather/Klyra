@@ -15,3 +15,12 @@ Thumbs.db
 *.safetensors
 backend/runtime/
 backend/snapshots/
+*.onnx
+*.onnx.data
+*.part
+release/
+
+backend/models/voice/uz-frontend.mjs
+Klyra-Windows.zip
+*.pem
+*.key

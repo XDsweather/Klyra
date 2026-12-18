@@ -202,6 +202,35 @@ class Manager:
                 reason=guard,
             )
             try:
+                if (task.extra.get("dashboard") or task.extra.get("internal") or task.extra.get("shop")) and not task.text.startswith("/") :
+                    from . import insights
+                    slug = db.demo_slug(org)
+                    from .finder import find_documents, wants_documents
+                    if re.fullmatch(r"(?:klyra[ ,]+)?(?:salom|assalomu alaykum|assalom|ha)[!. ?]*",security.norm(task.text)):
+                        answer = "Assalomu alaykum! Eshitaman. Nima topib beray?"
+                        tid=db.log(org,"manager","done",answer,root,final=True)
+                        return dict(reply=answer,task_id=tid,sources=[])
+                    if not (task.extra.get("shop") and not owner) and wants_documents(task.text) and "archive" in db.enabled(org):
+                        answer = await asyncio.to_thread(find_documents,org,role,task.text)
+                        tid=db.log(org,"archive","done",answer,root,final=True,machine=("database","SQL"))
+                        return dict(reply=answer,task_id=tid,sources=[])
+                    if slug and (role == "owner" or slug=="libosxona"):
+                        answer = await insights.run(task, root, start, slug)
+                        if answer:
+                            return answer
+                    if role == "owner" and re.search(r"\bhisobot\b|отч[её]т", task.text.lower()):
+                        task.owner = True
+                        return await self.execute(task, "reporter", root, start)
+                if task.extra.get("dashboard") and role=="owner" and not task.text.startswith("/"):
+                    question = security.norm(task.text)
+                    if re.search(r"\b(ombor|qoldiq|ombordagi|stock)\b",question) and "=" not in question:
+                        task.owner=True
+                        task.text="/stock "+re.sub(r"\b(ombor\w*|qoldiq\w*|qancha|qolgan|nechta|bor|tekshir\w*|korsat\w*|stock)\b","",question).strip(" .!?")
+                        return await self.execute(task,"warehouse",root,start)
+                    if re.search(r"\b(post|reklama|qoralama)\b",question):
+                        task.owner=True
+                        task.text="/post "+task.text
+                        return await self.execute(task,"marketing",root,start)
                 target = await self.route(task)
                 return await self.execute(task, target, root, start)
             except Exception as exc:
@@ -234,6 +263,8 @@ class Manager:
         path = path_to(tree(), target)
         if not path or target not in self.agents:
             return self.fail(t, "manager", root, "Agent unavailable")
+        if target not in db.enabled(t.org) and not t.extra.get("audit"):
+            return self.block(t,t.say("Bu agent oʻchirilgan.", "Агент отключён."),False)
         agent = self.agents[target]
         for sender, dest in zip(path, path[1:]):
             root = db.log(t.org, dest, "running", security.redact(t.text)[:160], root, sender)
@@ -293,6 +324,7 @@ class Manager:
             root,
             ms=elapsed,
             reason=mode,
+            machine=llm.machine(),
             retries=retries,
             final=True,
         )

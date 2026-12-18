@@ -1,6 +1,7 @@
 """Interactive Telegram pairing; no secrets in process arguments or terminal output."""
 
 import getpass
+import secrets
 import logging
 import re
 import time
@@ -13,11 +14,15 @@ from .. import config as cfg
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
-def start_sender(update, after, username):
+def start_sender(update, after, username, challenge=None):
     msg = update.get("message", {})
     sender = msg.get("from", {})
     chat = msg.get("chat", {})
     cmd = msg.get("text", "").strip().lower()
+    if challenge:
+        cmd, _, code = cmd.partition(" ")
+        if not secrets.compare_digest(code.encode(), challenge.encode()):
+            return None
     if (
         cmd not in ("/start", "/start@" + username.lower())
         or msg.get("date", 0) < after
@@ -31,7 +36,7 @@ def start_sender(update, after, username):
     return chat["id"]
 
 
-def pair(token, call, timeout=180):
+def pair(token, call, timeout=180, challenge=None):
     me = call("getMe")
     username = me["username"]
     previous = dotenv_values(cfg.ENV, interpolate=False)
@@ -43,12 +48,12 @@ def pair(token, call, timeout=180):
     offset = max((u["update_id"] for u in pending), default=-1) + 1
     after = int(time.time())
     print(f"Bot @{username}   QR https://t.me/{username}", flush=True)
-    print("send /start to your bot (private chat)", flush=True)
+    print("Botga shaxsiy chatda quyidagini yuboring → /start", challenge or "", flush=True)
     end = time.monotonic() + timeout
     while time.monotonic() < end:
         for update in call("getUpdates", offset=offset, timeout=12, allowed_updates=["message"]):
             offset = max(offset, update["update_id"] + 1)
-            owner = start_sender(update, after, username)
+            owner = start_sender(update, after, username, challenge)
             if owner:
                 cfg.write_env("OWNER_CHAT_ID", str(owner))
                 print(f"Owner saved. Restart Klyra to use @{username}.")
@@ -72,4 +77,4 @@ def main():
             except (httpx.HTTPError, ValueError, KeyError):
                 raise RuntimeError("Telegram unavailable. Check token and network.") from None
 
-        pair(token, call)
+        pair(token, call, challenge=secrets.token_hex(5))

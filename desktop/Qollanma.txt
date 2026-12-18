@@ -1,0 +1,15 @@
+KLYRA BUSINESS   /   Windows x64
+1. ZIP faylini bitta papkaga toʻliq chiqaring. Klyra.exe faylini oching.
+2. Birinchi ishga tushganda Klyra uchta sinov bazasini kompyuteringizga yozadi.
+   Alohida oynada ishlash uchun Microsoft Edge yoki Google Chrome kerak.
+3. «Demo sifatida kirish»ni bosing. Yuqoridagi roʻyxatdan biznesni tanlang.
+   Oʻz hisobingizni yaratish uchun «Boshlash»ni tanlang.
+4. «Klyra, noyabrdagi fakturalarni topib ber» deb yozing. Ovoz uchun mikrofonni
+   yoqing va ruxsat bering. Ovoz modellari paket ichida.
+5. Oyna yopilganda mahalliy server toʻxtaydi. Maʼlumotlar %LOCALAPPDATA%\Klyra\Business ichida saqlanadi.
+
+Bu hakaton uchun raqamli imzosiz sinov nashri. Haqiqiy shaxsiy maʼlumot kiritmang.
+Ollama va Qwen vaznlari ZIP tarkibiga kirmaydi. Mahalliy Ollama boʻlsa, qwen3:8b hamda
+nomic-embed-text bilan ishlaydi. Modelsiz ham katalog, hisob-kitob, hujjat qidiruvi
+va uchta demo stsenariysi ishlaydi. Bu nashrda Telegram va tashqi model ulanishlari oʻchiq.
+Litsenziyalar app/THIRD_PARTY.md va tegishli komponentlar yonida berilgan.

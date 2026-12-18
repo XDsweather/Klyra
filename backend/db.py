@@ -194,7 +194,21 @@ def place_order(
             con.execute(
                 "INSERT INTO inventory_ledger(product_id,delta,reason,created_at) VALUES(?,?,?,?)", (r[2], -qty, "order", now())
             )
-            lines.append(dict(name=n, qty=qty, price=price))
+            line = dict(name=n, qty=qty, price=price)
+            if item.get("variant"):
+                from .tools.shop import lookup
+                option = lookup(dict(id=item["variant"],branch=item["branch"],qty=qty))
+                if option["nomi"]!=n or option["price"]!=price:
+                    raise ValueError("Mismatched variant")
+                reserved = con.execute("""INSERT INTO branch_reservations(business_id,variant,branch,qty)
+                    VALUES(?,?,?,?) ON CONFLICT(business_id,variant,branch)
+                    DO UPDATE SET qty=branch_reservations.qty+excluded.qty
+                    WHERE branch_reservations.qty+excluded.qty<=? RETURNING qty""",
+                    (org,item["variant"],item["branch"],qty,option["qty"])).fetchone()
+                if not reserved:
+                    raise ValueError("Variant unavailable")
+                line.update(variant=item["variant"],branch=item["branch"])
+            lines.append(line)
             if r[0] <= r[1]:
                 low.append((n, r[0]))
         if total != sum(i["price"] * i["qty"] for i in lines):
@@ -541,3 +555,25 @@ def metrics(org: int) -> dict:
         verified_pct=daily["verified_pct"],
         injections_blocked=daily["injections_blocked"],
     )
+
+
+def demo_slug(org):
+    result = rows("SELECT slug FROM businesses WHERE id=?",org)
+    return result[0]["slug"] if result else None
+
+
+def enabled(org):
+    result = rows("SELECT enabled FROM businesses WHERE id=?",org)
+    return set(json.loads(result[0]["enabled"])) if result else set(cfg.ICONS)
+
+
+def replace_catalog(org, products):
+    """Import a catalog once. Inventory changes thereafter go through the ledger."""
+    with connection(True) as con:
+        if con.execute("SELECT 1 FROM products WHERE business_id=? LIMIT 1",(org,)).fetchone():
+            return
+        con.executemany("""INSERT INTO products(business_id,name,category,price,stock,attributes_json)
+                       VALUES(?,?,?,?,?,?)""",
+                        [(org,n,c,p,s,pack({"description":d})) for n,c,p,s,d in products])
+        con.execute("""INSERT INTO inventory_ledger(product_id,delta,reason,created_at)
+                    SELECT id,stock,'opening',? FROM products WHERE business_id=?""",(now(),org))

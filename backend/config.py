@@ -41,7 +41,10 @@ TG_TOKEN = "" if OFFLINE else os.getenv("TG_TOKEN", "")
 OWNER_CHAT_ID = integer_env("OWNER_CHAT_ID", 0)
 CAMERA = os.getenv("CAMERA_SOURCE", "off")
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
-VOICE = os.getenv("KLYRA_VOICE") == "1"
+VOICE_DIR = BASE / "models/voice"
+VOICE = os.getenv("KLYRA_VOICE", "1") == "1" and all(
+    (VOICE_DIR / f).is_file() for f in ("ctc.int8.onnx","features.onnx","ovoz-tts-v1.onnx"))
+MINI_APP_URL = os.getenv("MINI_APP_URL","https://clyra.zyronlab.org/shop/")
 DEMO_PASSWORD = "Klyra2026"
 ZONES = {"warehouse": [[0.08, 0.12], [0.94, 0.12], [0.94, 0.98], [0.08, 0.98]]}
 RULES = ("no_helmet", "no_vest", "restricted_zone", "after_hours")

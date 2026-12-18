@@ -78,7 +78,7 @@ def run(directory, live):
         assert post("/api/login", {"password": "smoke-login"}) == {"ok": True}
         assert client.cookies.get("klyra_session")
         assert client.get("/?live").is_success and client.get("/pitch").is_success
-        health = shape(get("/api/health"), "llm model camera camera_source bot lan_url host fallback")
+        health = shape(get("/api/health"), "llm model camera camera_source bot lan_url host fallback hosts")
         assert health["bot"] == "off" and health["camera"] == "off"
         assert health["llm"] == ("ok" if live else "down"), health
         if live:
@@ -136,7 +136,7 @@ def run(directory, live):
             r["to_agent"] == "warehouse" and r["status"] == "done" and r["parent_id"] for r in feed
         )
         for r in feed:
-            shape(r, "id ts from_agent to_agent text status ms parent_id")
+            shape(r, "id ts from_agent to_agent text status ms parent_id host model")
             assert (
                 r["status"] in statuses and r["from_agent"] in cfg.ICONS and r["to_agent"] in cfg.ICONS
             )

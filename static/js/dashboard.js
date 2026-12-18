@@ -110,6 +110,7 @@
               <span>${escapeHtml(statusText)}</span>
             </span>
             <span class="feed-time-line">
+              ${row.host ? `<span title="${escapeHtml(row.host)}">${escapeHtml(row.model)}</span>` : ""}
               ${msStr ? `<span class="feed-ms">${escapeHtml(msStr)}</span>` : ''}
               <span>${escapeHtml(timeStr)}</span>
             </span>
@@ -405,7 +406,7 @@
     }
 
     const demoBar = document.getElementById('mock-demo-bar');
-    if (demoBar) {
+    if (demoBar && api.isMock()) {
       document.addEventListener('keydown', (e) => {
         const tag = (e.target && e.target.tagName) || '';
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;

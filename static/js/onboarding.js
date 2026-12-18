@@ -48,6 +48,10 @@
 
   async function init() {
     await window.KlyraShell.boot('onboarding');
+    if(window.workspace?.registered){
+      const {wizard}=await import('./wizard.js');
+      return wizard();
+    }
     window.KlyraChatWidget.renderWidget();
 
     const dropzone = document.getElementById('xlsx-dropzone');

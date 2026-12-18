@@ -961,3 +961,29 @@ a {
     padding: 20px 16px 112px;
   }
 }
+
+.biz-pick{min-width:0;max-width:min(38vw,340px);font:800 16px var(--font-sans);border:1px solid var(--border);border-radius:6px;background:var(--bg);padding:7px 10px;color:var(--accent);cursor:pointer}
+.demo-strip{display:flex;align-items:center;justify-content:center;gap:20px;background:#ecf5df;border-bottom:1px solid #c9dfb7;padding:9px 12px;font-weight:600;font-size:13px;color:#324923}
+.demo-strip a{text-decoration:underline;text-underline-offset:3px;color:inherit}
+.demo-overview{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px;background:#142019;color:white;padding:22px 24px;border-radius:10px}
+.demo-overview strong{font-size:17px}
+.demo-overview small{display:block;margin-top:5px;color:#cddecf;font-size:13px}
+.demo-overview .scenario{background:#ccf698;color:#142019;padding:12px 15px;border-radius:6px;border:none;white-space:normal}
+.demo-overview .scenario:hover{background:#ddffb9}
+#tour{position:fixed;bottom:9%;left:50%;transform:translateX(-50%);width:min(390px,91vw);border-radius:12px;box-shadow:0 12px 60px #00140733;background:white;border:1px solid #759462;z-index:1002;padding:22px;font-size:14px}
+#tour.is-top{top:13%;bottom:auto}
+#tour h3{font-size:20px;margin:10px 0 0}
+#tour p{line-height:1.55;margin:7px 0 18px;color:var(--text-secondary)}
+#tour button{margin-right:8px}
+.guided{outline:3px solid #69aa35!important;outline-offset:4px}
+.host-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(167px,1fr));margin-bottom:20px;gap:12px}
+.host-grid article{background:#f5f7f2;border:1px solid var(--border);padding:16px;line-height:1.7;border-radius:7px;font-size:14px;overflow-wrap:anywhere}
+.host-grid .up{color:green}.host-grid .down{color:#a84424}
+.chat-drawer{width:min(470px,calc(100vw - 32px));height:min(665px,calc(100dvh - 105px));border-radius:12px}
+.chat-bubble{font-size:14px;max-width:96%;flex-shrink:0}
+.chat-bubble.is-bot{border-radius:8px}
+.chat-form .form-input{min-width:0}
+@media(max-width:680px){.demo-strip{font-size:11px;gap:10px}.topbar .ai-status-pill{display:none}.biz-pick{font-size:13px;max-width:50vw}.topbar-right{gap:5px}.demo-overview{padding:16px}#tour.is-side{top:auto;bottom:5%}.demo-overview strong{font-size:15px}.demo-overview .scenario{width:100%}}
+
+.voice-status{background:#edf5df;color:#1b3914;padding:8px 14px;font-size:12px;max-height:68px;overflow:auto}
+.chat-form [aria-pressed=true]{background:#cdef9b}

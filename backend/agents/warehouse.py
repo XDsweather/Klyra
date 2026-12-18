@@ -44,9 +44,9 @@ class Warehouse(SubAgent):
         if not found:
             return Result(t.say("Mahsulot topilmadi.", "Товар не найден."))
         return Result(
-            t.say("Ombor qoldig‘i (dona)\n", "Остаток на складе (шт.)\n")
+            t.say("Ombor qoldigʻi\n", "Остаток на складе\n")
             + "\n".join(
-                f"{p['name']} · {p['stock']}"
+                f"{p['name']} · {p['stock']}" + (" " + p["description"] if p["description"] in {"metr","tonna","kg","m3","m2","qop","chelak","banka","komplekt"} else "")
                 + (" (kam)" if p["stock"] <= p["low_stock_threshold"] else "")
                 for p in found
             ),

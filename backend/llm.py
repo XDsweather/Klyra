@@ -3,6 +3,8 @@
 import asyncio
 import logging
 import os
+import itertools
+import re
 import time
 from contextvars import ContextVar
 
@@ -14,6 +16,36 @@ from . import config as cfg
 from . import db
 
 _lock = asyncio.Lock()
+_locks = {}
+_stats = {}
+_turns = itertools.count()
+_machine = ContextVar("answer_machine", default=None)
+
+
+def machine():
+    return _machine.get() or ("database","SQL")
+
+
+def host_status():
+    hosts = dict(cfg.HOSTS) if cfg.ROUTED else {"MAIN": (cfg.OLLAMA,local_default())}
+    if not cfg.ROUTED and cfg.has_remote():
+        hosts["FALLBACK"] = (cfg.OLLAMA_FALLBACK_URL, cfg.LLM_FALLBACK_MODEL)
+    hosts["EMBED"] = (cfg.EMBED_URL,cfg.EMBED)
+    result = []
+    for role,(host,model) in hosts.items():
+        state = _stats.get((host,model),{})
+        up = not cfg.NO_LLM and state.get("up",False) and (host,model) not in _failed
+        result.append(dict(role=role,host=host,model=model,status="up" if up else "down",
+                           latency_ms=state.get("latency_ms"),tokens_sec=state.get("tokens_sec")))
+    return result
+
+
+def record(host, model, start, response):
+    info = _stats.setdefault((host,model),{})
+    info.update(up=True, latency_ms=round(1000*(time.monotonic()-start)))
+    if response.get("eval_duration") and response.get("eval_count"):
+        info["tokens_sec"] = round(response["eval_count"]*1e9/response["eval_duration"],1)
+
 _loaded = {}
 _backoff = {}
 _cloud_ok = None
@@ -107,6 +139,7 @@ def cooling(provider, model):
 
 def reset_trace():
     _trace.set("")
+    _machine.set(None)
 
 
 def fallback_note():
@@ -120,6 +153,11 @@ def runtime():
     if provider != "ollama" and cfg.key(provider) and not cooling(provider, model):
         return dict(model=model, host=provider, fallback=False)
     default = local_default()
+    if cfg.ROUTED:
+        for index, (server, selected) in enumerate(targets(default)):
+            if (server, selected) not in _failed:
+                return dict(model=selected, host=server, fallback=index > 0)
+        return dict(model=default,host="database",fallback=True)
     if (cfg.OLLAMA, default) in _failed:
         if cfg.has_remote() and (cfg.OLLAMA_FALLBACK_URL, cfg.LLM_FALLBACK_MODEL) not in _failed:
             return dict(model=cfg.LLM_FALLBACK_MODEL, host=cfg.OLLAMA_FALLBACK_URL, fallback=True)
@@ -135,6 +173,8 @@ def unavailable(agent):
         if cfg.key(provider) and not cooling(provider, model):
             return False
         model = local_default()
+    if cfg.ROUTED:
+        return all(pair in _failed for pair in targets(model))
     return (cfg.OLLAMA, model) in _failed and (
         not cfg.has_remote() or (cfg.OLLAMA_FALLBACK_URL, cfg.LLM_FALLBACK_MODEL) in _failed
     )
@@ -180,6 +220,9 @@ async def health():
         return "ok" if _cloud_ok else "down"
     if active["fallback"]:
         return "fallback"
+    state = _stats.get((active["host"],active["model"]))
+    if state and state.get("up"):
+        return "ok"
     names = await local_models(active["host"])
     return "ok" if active["model"] in names or active["model"] + ":latest" in names else "down"
 
@@ -187,21 +230,14 @@ async def health():
 async def _single(host, model, messages, schema, warm=False, limit=260):
     if not cfg.valid_model(model) or "cloud" in model.lower():
         raise ValueError("Invalid local model")
-    async with _lock:
-        previous = _loaded.get(host)
-        if previous and previous != model:
-            try:
-                await _post(host + "/api/generate", {"model": previous, "keep_alive": 0}, timeout=2)
-            except httpx.HTTPStatusError as e:
-                if e.response.status_code != 404:
-                    raise
-            _loaded.pop(host, None)
+    async with _locks.setdefault(host,asyncio.Lock()):
+        start = time.monotonic()
         payload = dict(
             model=model,
             messages=messages,
             stream=False,
-            keep_alive="30m",
-            options=dict(temperature=0, num_ctx=4096, num_predict=1 if warm else limit),
+            keep_alive=-1,
+            options=dict(temperature=0, num_ctx=8192, num_predict=1 if warm else limit),
         )
         if model.lower().startswith("qwen3"):
             payload["think"] = False
@@ -210,18 +246,29 @@ async def _single(host, model, messages, schema, warm=False, limit=260):
         result = await _post(host + "/api/chat", payload, timeout=35 if warm else 12)
         _loaded[host] = model
         _failed.discard((host, model))
-        return result.get("message", {}).get("content", "")
+        record(host,model,start,result)
+        text = result.get("message", {}).get("content", "")
+        return re.sub(r"<think>.*?(?:</think>|$)", "", text, flags=re.S|re.I).strip()
 
 
-def targets(model):
+def targets(model, agent=None):
+    if cfg.ROUTED:
+        roles = ["MAIN","FAST","FAST2","FALLBACK"]
+        if agent and agent != "manager":
+            roles = ["FAST","FAST2","MAIN","FALLBACK"]
+            if next(_turns) % 2:
+                roles[:2] = ["FAST2","FAST"]
+        planned=[cfg.HOSTS[role] for role in roles]
+        return list(dict.fromkeys(planned))
     endpoints = [(cfg.OLLAMA, model)]
     if cfg.has_remote():
         endpoints.append((cfg.OLLAMA_FALLBACK_URL, cfg.LLM_FALLBACK_MODEL))
     return endpoints
 
 
-async def _local(model, messages, schema, warm=False, limit=260):
-    for index, (host, selected) in enumerate(targets(model)):
+async def _local(model, messages, schema, warm=False, limit=260, agent=None):
+    _machine.set(None)
+    for index, (host, selected) in enumerate(targets(model, agent)):
         if (host, selected) in _failed and not warm:
             continue
         if index:
@@ -232,9 +279,13 @@ async def _local(model, messages, schema, warm=False, limit=260):
             else (40 if warm else (5 if limit == 80 else 13))
         )
         try:
-            return await asyncio.wait_for(
+            text = await asyncio.wait_for(
                 _single(host, selected, messages, schema, warm, limit), timeout=timeout
             )
+            if not warm and not text:
+                raise ValueError("Empty completion")
+            _machine.set((host,selected))
+            return text
         except (TimeoutError, httpx.HTTPError, OSError, KeyError, ValueError) as exc:
             logging.warning("Ollama unavailable (%s): %s", selected, type(exc).__name__)
             _failed.add((host, selected))
@@ -307,7 +358,7 @@ async def _generate(messages: list, schema=None, agent=None):
                 if provider == "ollama":
                     if options[0][0] != "ollama":
                         _trace.set("Lokal model · " + model)
-                    call = _local(model, messages, schema, limit=80 if short else 260)
+                    call = _local(model, messages, schema, limit=80 if short else 260, agent=agent)
                 else:
                     call = _cloud(provider, model, messages, schema, limit=80 if short else 500)
                 text = (
@@ -323,6 +374,7 @@ async def _generate(messages: list, schema=None, agent=None):
                     jsonschema.validate(result, schema)
                 if provider != "ollama":
                     _cloud_ok = True
+                    _machine.set((provider,model))
                 _backoff.pop((provider, model), None)
                 return result
             except Exception as exc:
@@ -357,11 +409,19 @@ async def probe():
     for model in models:
         for host, m in targets(model):
             servers.setdefault(host, set()).add(m)
-    for host, choices in servers.items():
+    servers.setdefault(cfg.EMBED_URL,set()).add(cfg.EMBED)
+    async def check(host, choices):
+        start = time.monotonic()
         names = await local_models(host)
         for model in choices:
             key = (host, model)
-            if model not in names and model + ":latest" not in names:
+            available = model in names or model + ":latest" in names
+            info = _stats.setdefault(key,{})
+            info["up"] = available
+            info.setdefault("latency_ms", round(1000*(time.monotonic()-start)))
+            if model == cfg.EMBED:
+                continue
+            if not available:
                 _failed.add(key)
             elif key in _failed and not _lock.locked():
                 try:
@@ -376,6 +436,9 @@ async def probe():
                     logging.warning("Ollama recovery failed: %s", type(exc).__name__)
 
 
+    await asyncio.gather(*(check(host,choices) for host,choices in servers.items()))
+
+
 async def watchdog():
     if cfg.NO_LLM:
         return
@@ -384,7 +447,7 @@ async def watchdog():
             await probe()
         except Exception as exc:
             logging.warning("Ollama watchdog: %s", type(exc).__name__)
-        await asyncio.sleep(4)
+        await asyncio.sleep(10)
 
 
 async def prewarm():
@@ -403,21 +466,23 @@ async def prewarm():
 
 async def embed(texts: list[str]) -> list:
     if not cfg.NO_LLM and texts:
-        for host, _ in targets(local_default()):
+        for host in dict.fromkeys([cfg.EMBED_URL,cfg.OLLAMA_FALLBACK_URL]):
             if cooling("embedding", host):
                 continue
             try:
                 timeout = REMOTE_TIMEOUT if cfg.has_remote() and host == cfg.OLLAMA else 22
                 async with _lock:
+                    start = time.monotonic()
                     result = await asyncio.wait_for(
                         _post(
                             host + "/api/embed",
-                            dict(model=cfg.EMBED, input=texts, keep_alive="30m"),
+                            dict(model=cfg.EMBED, input=texts, keep_alive=-1),
                             timeout=timeout,
                         ),
                         timeout,
                     )
                 if len(result["embeddings"]) == len(texts):
+                    record(host,cfg.EMBED,start,result)
                     return result["embeddings"]
             except Exception as e:
                 _backoff[("embedding", host)] = time.monotonic() + 10

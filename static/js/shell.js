@@ -101,7 +101,11 @@
       });
 
       const lockBtn = document.getElementById('shell-lock-btn');
-      if (lockBtn) lockBtn.addEventListener('click', () => openLoginModal());
+      if (lockBtn) lockBtn.addEventListener('click', async () => {
+        if(api.isMock())return openLoginModal();
+        await fetch('/api/logout',{method:'POST'});
+        location.replace('/');
+      });
     }
 
     if (topbar) {
@@ -294,8 +298,7 @@
         const llmModel = health.model || (settings && settings.model) || '';
         const llmHost = health.host || '';
         const llmDetail = llmModel ? `${llmModel}${llmHost ? ` @ ${llmHost}` : ''}` : '';
-        const camSrc = health.camera_source || health.camera || 'off';
-        const summary = `${t('health_llm')}: ${health.llm}${llmDetail ? ` (${llmDetail})` : ''} · ${t('health_camera')}: ${camSrc} · ${t('health_bot')}: ${health.bot}`;
+        const summary = `${t('health_llm')}: ${health.llm}${llmDetail ? ` (${llmDetail})` : ''} · ${t('health_bot')}: ${health.bot}`;
         if (btn) {
           btn.setAttribute('title', summary);
           btn.setAttribute('aria-label', summary);
@@ -304,7 +307,7 @@
           dot.classList.remove('is-ok', 'is-down', 'is-warn');
           if (health.llm === 'down') dot.classList.add('is-down');
           else if (isFallback) dot.classList.add('is-warn');
-          else if (health.llm === 'ok' && health.camera === 'ok' && health.bot === 'ok') dot.classList.add('is-ok');
+          else if (health.llm === 'ok') dot.classList.add('is-ok');
           else if (health.llm === 'ok') dot.classList.add('is-warn');
         }
       }
@@ -314,8 +317,12 @@
   async function boot(activePage) {
     renderChrome(activePage);
     applyI18n();
-    api.setUnauthorizedHandler(() => openLoginModal());
+    api.setUnauthorizedHandler(() => location.replace('/#login'));
     await api.init();
+    if (!api.isMock()) {
+      const workspace = await import('./workspace.js');
+      await workspace.init(activePage);
+    }
     if (api.isMock() && !sessionStorage.getItem('klyra_unlocked')) {
       openLoginModal();
     }

@@ -6,7 +6,7 @@
 
   const AGENT_SPECS = {
     manager: {
-      role: 'Markaziy Orkestrator',
+      role: 'Bosh agent',
       desc: "Barcha so'rovlarni qabul qiladi, sub-agentga yo'naltiradi, natijani 2 bosqichda (kod + LLM kritik) tekshiradi va xavfli amallarni rahbar tasdig'iga yuboradi.",
       tools: ['route_task', 'verify_db', 'request_approval', 'chain_followup'],
     },
@@ -56,6 +56,7 @@
     const isSelected = node.name === selectedName ? ' is-selected' : '';
     const children = Array.isArray(node.children) ? node.children : [];
 
+    if (node.name==="vision") return '<span class="badge">Kamera · '+(window.KlyraI18n.getLang()==="ru"?"Скоро":"Tez orada")+'</span>';
     const childrenHtml = children.length > 0
       ? `<div class="org-children">
            ${children.map((ch) => `<div class="org-branch">${renderNode(ch)}</div>`).join('')}
@@ -91,7 +92,7 @@
     const recentHtml = recent.length > 0
       ? recent.map((r) => `
           <div style="padding:10px 12px;border-radius:8px;background:var(--bg-inset);margin-top:8px;">
-            <div class="mono" style="font-size:0.76rem;color:var(--text-muted);">${escapeHtml(formatTime(r.ts))} · ${escapeHtml(t(`status_${r.status}`))}</div>
+            <div class="mono" style="font-size:0.76rem;color:var(--text-muted);">${escapeHtml(formatTime(r.ts))} · ${escapeHtml([r.host,r.model].filter(Boolean).join(" · "))} · ${escapeHtml(t(`status_${r.status}`))}</div>
             <div style="font-size:var(--text-sm);color:var(--text-secondary);margin-top:4px;">${escapeHtml(r.text)}</div>
           </div>
         `).join('')
@@ -139,6 +140,22 @@
       });
 
       renderInspector((tree && tree.name) || 'manager');
+      if(!api.isMock()){
+        const servers=document.createElement("section");
+        servers.className="host-grid";
+        document.querySelector(".agents-layout").before(servers);
+        const refresh=async()=>{
+          try{
+            const health=await api.getHealth();
+            servers.innerHTML=health.hosts.map(h=>'<article><b>'+escapeHtml(h.role)+' · <span class="'+h.status+'">'+
+              (h.status==='up'?'●':'○')+'</span></b><div>'+escapeHtml(h.model)+'</div><small>'+escapeHtml(h.host)+'</small><br><small>'+
+              (h.latency_ms??'—')+' ms · '+(h.tokens_sec??'—')+' tok/s</small></article>').join("");
+            const added=await api.getFeed(feedRows.at(-1)?.id||0);
+            if(added.length){feedRows=feedRows.concat(added).slice(-500);renderInspector(selectedName)}
+          }catch(e){servers.textContent=e.message}
+        };
+        refresh();setInterval(refresh,3000);
+      }
     } catch (err) {
       treeEl.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
     }

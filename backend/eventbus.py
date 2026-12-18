@@ -15,6 +15,11 @@ reset()
 
 
 def emit(topic, **data):
+    from . import db
+    if topic != "vision" and db.current_org.get():
+        from .bot import selected_org
+        if db.current_org.get()!=selected_org():
+            return
     channel = "camera" if topic == "vision" else "messages"
     try:
         queues[channel].put_nowait((topic, data))

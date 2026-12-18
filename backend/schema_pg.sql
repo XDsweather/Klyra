@@ -77,3 +77,7 @@ CREATE TABLE IF NOT EXISTS embeddings(
  source TEXT,doc_id BIGINT REFERENCES documents(id) ON DELETE CASCADE,
  chunk TEXT, embedding vector(768), meta jsonb);
 CREATE INDEX IF NOT EXISTS embed_cosine ON embeddings USING hnsw (embedding vector_cosine_ops);
+
+CREATE TABLE IF NOT EXISTS branch_reservations(
+ business_id INTEGER REFERENCES business(id) ON DELETE CASCADE, variant TEXT NOT NULL,
+ branch TEXT NOT NULL, qty INTEGER NOT NULL CHECK(qty>0),PRIMARY KEY(business_id,variant,branch));

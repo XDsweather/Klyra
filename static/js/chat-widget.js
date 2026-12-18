@@ -66,6 +66,26 @@
     fab.addEventListener('click', () => toggleDrawer());
     closeBtn.addEventListener('click', () => toggleDrawer(false));
 
+    const state=window.workspace;
+    if(state){
+      const greeting=window.KlyraI18n.getLang()==="ru"?"Спросите о товаре или найдите документ за месяц. Нажмите «Ovoz» для голосового запроса на узбекском.":"Assalomu alaykum! Narx yoki qoldiqni soʻrang. Hujjat uchun «Noyabrdagi fakturalarni top» deb yozing."+(state.voice?" Ovoz tugmasini bosib «Klyra, salom» deb chaqiring.":"");
+      msgsEl.firstElementChild.textContent=greeting;
+      msgsEl.firstElementChild.removeAttribute("data-i18n");
+      const chips=drawer.querySelector('.chat-chips');
+      chips.replaceChildren();
+      const options=[];
+      if(state.prompt)options.push([state.prompt[1],state.prompt[0]]);
+      if(state.active?.slug==='zarnur')options.push(['Noyabr oyligi','Noyabr oyligi qancha?']);
+      if(state.role==='owner'){
+        options.push([t('nav_archive'),'/ask '],['Ombor','/stock'],['Hisobot','/report']);
+        if(state.active?.slug==='libosxona')options.push(['Post','/post Arktika']);
+      }
+      options.forEach(([label,msg])=>{
+        const chip=document.createElement('button');
+        chip.className='chat-chip';chip.textContent=label;chip.dataset.msg=msg;
+        chips.append(chip);
+      });
+    }
     drawer.querySelectorAll('.chat-chip').forEach((chip) => {
       chip.addEventListener('click', () => {
         inputEl.value = chip.getAttribute('data-msg') || '';
@@ -81,30 +101,43 @@
       } else {
         div.innerHTML = escapeHtml(text).replace(/\n/g, '<br/>');
       }
+      if(role==='bot' && !isBlocked && /hujjat topdim/.test(text)){
+        div.innerHTML=div.innerHTML.replace(/\[#(\d+)\]/g,'<a href="/api/documents/$1" download>Yuklash</a>');
+      }
       msgsEl.appendChild(div);
       msgsEl.scrollTop = msgsEl.scrollHeight;
     }
 
-    formEl.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const text = inputEl.value.trim();
-      if (!text) return;
+    async function submit(text,voice=false){
+      if (!text || sendBtn.disabled) return;
+      if(voice && (/^\//.test(text)||/buyurtma ber|olaman|tasdiqla|sotib ol/i.test(text))){
+        inputEl.value=text;
+        appendBubble("Bu amalni yozma ravishda tasdiqlang.","bot");return;
+      }
       appendBubble(text, 'user');
       inputEl.value = '';
       sendBtn.disabled = true;
+      const busy = document.createElement("small");
+      busy.textContent = window.KlyraI18n.getLang()==="ru"?"Проверяем источники…":"Manbalar tekshirilmoqda…";
+      msgsEl.append(busy);
+      msgsEl.scrollTop = msgsEl.scrollHeight;
       try {
         const res = await api.chat(sessionId, text);
         const replyText = res.reply || '...';
         const blocked = /xavfsizlik|mumkin emas|blok|refus|нельзя/i.test(replyText);
         appendBubble(replyText, 'bot', blocked);
         window.dispatchEvent(new CustomEvent('klyra:refresh-dashboard'));
+        return replyText;
       } catch (err) {
         appendBubble(`Xatolik: ${err.message}`, 'bot');
       } finally {
+        busy.remove();
         sendBtn.disabled = false;
         inputEl.focus();
       }
-    });
+    }
+    formEl.addEventListener('submit',e=>{e.preventDefault();submit(inputEl.value.trim())});
+    if(state?.voice)import('./voice.js').then(({attach})=>attach({form:formEl,input:inputEl,submit:t=>submit(t,true),append:appendBubble}));
   }
 
   window.KlyraChatWidget = { renderWidget };

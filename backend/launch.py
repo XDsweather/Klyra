@@ -18,8 +18,8 @@ os.chdir(ROOT)
 
 
 def install(prepare=False):
-    if sys.version_info[:2] != (3, 11):
-        raise SystemExit("Python 3.11 is required.")
+    if sys.version_info[:2] not in {(3, 11), (3, 12)}:
+        raise SystemExit("Python 3.11 yoki 3.12 kerak.")
     requirements = [
         ROOT / "requirements.txt",
         ROOT / "backend/core-requirements.txt",
@@ -41,29 +41,17 @@ def install(prepare=False):
         "--retries",
         "1",
     ]
-    if not prepare:
+    offline = os.getenv("KLYRA_OFFLINE") == "1"
+    env_file = ROOT / "backend/.env"
+    if env_file.is_file() and not os.getenv("KLYRA_OFFLINE"):
+        import re
+        offline = bool(re.search(r"""(?m)^\s*KLYRA_OFFLINE\s*=\s*['"]?1\b""",env_file.read_text(encoding="utf-8")))
+    if offline and not prepare:
         cmd.append("--no-index")
-    elif sys.platform == "win32" and shutil.which("nvidia-smi"):
-        # CUDA 12.8 builds support Blackwell. Only this explicit preparation step can download wheels.
-        result = subprocess.run(
-            cmd
-            + [
-                "torch==2.11.0+cu128",
-                "torchvision==0.26.0+cu128",
-                "--index-url",
-                "https://download.pytorch.org/whl/cu128",
-            ]
-        )
-        if result.returncode:
-            print("CUDA wheels unavailable; trying CPU-compatible installation.")
-    for path in [requirements[0], requirements[1]]:
-        if subprocess.run(cmd + ["-r", str(path)]).returncode == 0:
-            if path == requirements[0]:
-                stamp.write_text(fingerprint)
-            else:
-                print("Vision package unavailable. Starting the core API only.")
-            return
-    raise SystemExit("Run prepare_offline.command or prepare_offline.bat once while connected.")
+    path = requirements[0] if os.getenv("KLYRA_INSTALL_VISION") == "1" else requirements[1]
+    if subprocess.run(cmd + ["-r",str(path)]).returncode:
+        raise SystemExit("Internet bilan prepare_offline.bat yoki prepare_offline.command ni ishga tushiring.")
+    stamp.write_text(fingerprint)
 
 
 def ollama_running(url):
@@ -116,7 +104,8 @@ def listen(port, host="127.0.0.1"):
 
 
 def main():
-    install()
+    if os.getenv("KLYRA_PORTABLE") != "1":
+        install()
     import uvicorn
 
     from . import config as cfg
@@ -137,12 +126,6 @@ def main():
         except OSError:
             print("Ollama startup failed. Catalog rules are available.")
 
-        async def prepare():
-            await seed()
-            await llm.prewarm()
-
-        asyncio.run(prepare())
-        os.environ["KLYRA_PREWARMED"] = "1"
         with listen(cfg.PORT, cfg.BIND_HOST) as sock:
             port = sock.getsockname()[1]
             if port != cfg.PORT:
@@ -154,7 +137,7 @@ def main():
                 print(
                     "LAN uses HTTP. Use a trusted network and a private dashboard password.", flush=True
                 )
-            print(f"Klyra Business v0.0.1\nDashboard  {base}/?live\nPitch      {base}/pitch", flush=True)
+            print(f"Klyra Business v0.0.1\nDashboard  {base}/\nPitch      {base}/pitch", flush=True)
             if not (cfg.ROOT / "static/index.html").is_file():
                 print("Dashboard is not merged. API is ready for the frontend.", flush=True)
             server = uvicorn.Server(
@@ -162,9 +145,13 @@ def main():
             )
 
             def open_dashboard():
-                for _ in range(200):
+                for _ in range(1200):
                     if server.started:
-                        webbrowser.open(base + "/?live")
+                        if os.getenv("KLYRA_PORTABLE") == "1" or os.getenv("KLYRA_DESKTOP") == "1":
+                            from .desktop import show
+                            show(base,server)
+                        else:
+                            webbrowser.open(base + "/")
                         break
                     time.sleep(0.1)
 

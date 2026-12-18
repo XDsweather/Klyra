@@ -47,7 +47,7 @@
         return;
       }
       if (!chosenDoc && !api.isMock()) {
-        showToast('Iltimos, .docx yoki .pdf fayl tanlang.', 'warn');
+        showToast('Iltimos, XLSX, CSV, DOCX yoki PDF fayl tanlang.', 'warn');
         return;
       }
       const fd = new FormData();

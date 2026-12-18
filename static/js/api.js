@@ -1,6 +1,6 @@
 (function () {
   const params = new URLSearchParams(location.search);
-  const forceLive = params.has('live');
+  const forceLive = params.has('live') || (!params.has('mock') && location.protocol !== 'file:');
   const forceMock = params.has('mock');
 
   let MOCK = !forceLive;

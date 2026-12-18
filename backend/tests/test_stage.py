@@ -193,7 +193,8 @@ class Stage(unittest.TestCase):
         vals = dotenv_values(self.cfg.ENV)
         self.assertEqual(vals["OWNER_CHAT_ID"], "14")
         self.assertEqual(vals["TG_TOKEN"], "test-value")
-        self.assertEqual(self.cfg.ENV.stat().st_mode & 0o777, 0o600)
+        if os.name == "posix":
+            self.assertEqual(self.cfg.ENV.stat().st_mode & 0o777, 0o600)
 
     def test_frontend_merge(self):
         from backend.tools.merge_frontend import merge
@@ -402,7 +403,7 @@ assert not cfg.TG_TOKEN
         with patch.object(self.cfg, "NO_LLM", False), patch.object(llm, "_post", fake):
             self.c.portal.call(llm.prewarm)
             self.c.portal.call(llm._local, "qwen2.5:7b", [], None, False, 80)
-        self.assertEqual([c.args[1]["keep_alive"] for c in fake.await_args_list], ["30m"] * 3)
+        self.assertEqual([c.args[1]["keep_alive"] for c in fake.await_args_list], [-1] * 3)
         self.assertTrue(fake.await_args_list[1].args[0].endswith("/api/embed"))
         self.assertEqual(fake.await_args_list[2].args[1]["options"]["num_predict"], 80)
 

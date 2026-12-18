@@ -85,6 +85,9 @@ def line(p: dict, t: Task) -> str:
     price = money(p["price"])
     detail = " · " + p["description"][:55] if p["description"] else ""
     stock = p["stock"]
+    unit = p["description"] if p["description"] in {"metr","m3","tonna","kg","litr","qop","m2","banka","chelak","komplekt"} else None
+    if unit:
+        return p["name"] + t.say(f" — {price} soʻm/{unit}. Qoldiq {stock} {unit}", f" — {price} сум/{unit}. Остаток {stock} {unit}")
     return (
         p["name"]
         + t.say(f" — {price} so‘m. Qoldiq {stock} ta", f" — {price} сум. В наличии {stock} шт.")
@@ -172,6 +175,8 @@ class Sales(SubAgent):
             notes = {}
             selecting = bool(re.search(BUY, text))
         current = {"id": p["id"]}
+        if notes.get("variant") and notes.get("branch"):
+            current.update(variant=notes["variant"],branch=notes["branch"])
         data = {"notes": current, "products": [p]}
         if not p["stock"]:
             return Result(line(p, t) + t.say(". Hozir tugagan.", ". Сейчас нет в наличии."), data)
@@ -223,6 +228,8 @@ class Sales(SubAgent):
             items=[dict(name=p["name"], qty=qty, price=p["price"])],
             total=qty * p["price"],
         )
+        if current.get("variant"):
+            order["items"][0].update(variant=current["variant"],branch=current["branch"])
         data.pop("notes")
         return Result(confirmation(t, p, qty), data, [dict(action="order", payload=order)])
 

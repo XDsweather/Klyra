@@ -68,3 +68,7 @@ CREATE TABLE IF NOT EXISTS task_hosts(
  task_id INTEGER PRIMARY KEY REFERENCES tasks(id) ON DELETE CASCADE, host TEXT, model TEXT);
 CREATE INDEX IF NOT EXISTS doc_org ON documents(org_id);
 CREATE INDEX IF NOT EXISTS chunk_doc ON chunks(document_id);
+
+CREATE TABLE IF NOT EXISTS branch_reservations(
+ business_id INTEGER REFERENCES business(id) ON DELETE CASCADE, variant TEXT NOT NULL,
+ branch TEXT NOT NULL, qty INTEGER NOT NULL CHECK(qty>0),PRIMARY KEY(business_id,variant,branch));

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klyra Business · Mahalliy AI xodim</title>
+<link rel="stylesheet" href="./css/tokens.css"><link rel="stylesheet" href="./css/base.css">
+<link rel="stylesheet" href="./css/landing.css">
+</head>
+<body class="welcome">
+<header class="welcome-bar">
+  <div class="wordmark"><b>K</b> Klyra <small>Business</small></div>
+  <nav><button id="lang">RU</button><button class="btn" id="signin" data-copy="login">Kirish</button></nav>
+</header>
+<main>
+ <section class="intro">
+  <div class="intro-copy">
+    <div class="eyebrow"><i></i><span data-copy="badge">Mahalliy sunʼiy intellekt</span></div>
+    <h1 data-copy="title">Biznesingiz uchun AI xodim</h1>
+    <p data-copy="lead">Savolni oʻz tilingizda bering. Klyra savdo, ombor va hujjatlarni tekshirib, javobni manbalari bilan koʻrsatadi.</p>
+    <div class="cta"><button class="btn btn-primary" id="signup"><span data-copy="begin">Boshlash</span> <span>↗</span></button>
+      <button class="btn" id="demo" data-copy="demo" hidden>Demo sifatida kirish</button>
+    </div>
+    <p id="error" role="alert"></p>
+  </div>
+  <section class="example">
+    <div class="sample-top"><div class="eyebrow"><i></i><span data-copy="example">Demo savol</span></div><span class="seq">01 / 03</span></div>
+    <div class="tabs"><button>Demoplast</button><button>Zarnur</button><button>Libosxona</button></div>
+    <h2 id="sample-question"></h2>
+    <div class="sample-answer"><strong id="sample-title"></strong><p id="sample-detail"></p></div>
+    <div class="sources"></div>
+  </section>
+ </section>
+ <section class="benefits">
+  <article><svg><use href="./vendor/icons.svg#shield"></use></svg><h3 data-copy="offline">Internetsiz ishlaydi</h3><p data-copy="offline2">Oflayn rejimda fayllar va suhbatlar kompyuteringizda qoladi.</p></article>
+  <article><svg><use href="./vendor/icons.svg#network"></use></svg><h3 data-copy="cost">Bir oylikning ⅛ qismi</h3><p data-copy="cost2">Bu loyihadagi maqsadli narx. Yakuniy tarif pilot sinovidan soʻng belgilanadi.</p></article>
+  <article><svg><use href="./vendor/icons.svg#folder-open"></use></svg><h3 data-copy="files">Oʻz fayllaringiz bilan</h3><p data-copy="files2">Excel, CSV, Word va PDF hujjatlaridan kerakli maʼlumotni toping.</p></article>
+ </section>
+</main>
+<dialog id="account"><form id="entry" class="form-field">
+<button class="close" type="button" aria-label="Yopish">×</button>
+<h2 id="dialog-title"></h2>
+<label><span data-copy="name">Ismingiz</span><input class="form-input" name="name" autocomplete="name" maxlength="100"></label>
+<label><span data-copy="contact">Telefon yoki email</span><input class="form-input" name="login" autocomplete="username" required maxlength="180"></label>
+<label><span data-copy="password">Parol</span><input type="password" class="form-input" name="password" required maxlength="256"></label>
+<small id="hint"></small><span role="alert" id="auth-error"></span>
+<button class="btn btn-primary" id="submit"></button>
+<button type="button" id="change"></button>
+</form></dialog>
+<script src="./js/landing.js"></script><script src="./js/examples.js"></script></body></html>

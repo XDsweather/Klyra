@@ -16,3 +16,4 @@ jsonschema==4.26.0
 defusedxml==0.7.1
 argon2-cffi==25.1.0
 psycopg[binary]==3.3.10
+onnxruntime==1.32.0

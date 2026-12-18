@@ -99,3 +99,15 @@ async def onboard_file(file, name, kind, tone, hours):
     org = db.create_business(*profile, catalog, rules)
     db.log(org, "manager", "done", f"AI xodim tayyor · {len(catalog)} ta mahsulot")
     return len(catalog), list(rules)
+
+
+async def import_if_catalog(file, org):
+    if not (file.filename or "").lower().endswith(".xlsx") or db.products(org):
+        return None
+    raw = await read_upload(file)
+    await file.seek(0)
+    try:
+        return await asyncio.to_thread(parse_catalog, raw)
+    except Exception:
+        # Other spreadsheets are still valid archive documents.
+        return None
