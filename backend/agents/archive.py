@@ -1,6 +1,7 @@
 """Local extractive RAG. SQL applies tenant and role filters before ranking."""
 
 import asyncio
+from openpyxl import load_workbook
 import io
 import re
 import uuid
@@ -18,7 +19,7 @@ from ..onboarding import check_zip, read_upload
 from .base import Result, SubAgent
 
 
-def extract(raw: bytes, suffix: str) -> list[tuple]:
+def extract(raw: bytes, suffix: str, max_chunks=300) -> list[tuple]:
     if suffix == ".pdf":
         reader = PdfReader(io.BytesIO(raw))
         if reader.is_encrypted or len(reader.pages) > 150:
@@ -39,8 +40,26 @@ def extract(raw: bytes, suffix: str) -> list[tuple]:
                 elif e.tag in (qn("w:br"), qn("w:tab")):
                     pages[-1] += " "
             pages[-1] += "\n"
+    elif suffix == ".xlsx":
+        check_zip(raw)
+        book = load_workbook(io.BytesIO(raw), read_only=True, data_only=True, keep_links=False)
+        pages = []
+        try:
+            for sheet in book.worksheets[:30]:
+                if (sheet.max_row or 0) > 20000 or (sheet.max_column or 0) > 150:
+                    raise ValueError("Sheet too large")
+                lines = [sheet.title]
+                for i, row in enumerate(sheet.values):
+                    if i >= 20000 or len(row) > 150:
+                        raise ValueError("Sheet too large")
+                    lines.append(" | ".join(str(x) if x is not None else "" for x in row))
+                pages.append("\n".join(lines))
+        finally:
+            book.close()
+    elif suffix in (".csv", ".json", ".eml", ".txt", ".md"):
+        pages = [raw.decode("utf-8-sig").replace("\x00", "")]
     else:
-        raise ValueError("Expected PDF or DOCX")
+        raise ValueError("Expected XLSX, CSV, PDF or DOCX")
     out = []
     for n, page in enumerate(pages, 1):
         text = page.strip()
@@ -50,7 +69,7 @@ def extract(raw: bytes, suffix: str) -> list[tuple]:
                 out.append((n, chunk))
             if start + 800 >= len(text):
                 break
-    if not out or len(out) > 300:
+    if not out or len(out) > max_chunks:
         raise ValueError("Empty or excessive content")
     return out
 
@@ -84,6 +103,8 @@ async def ingest(org: int, title: str, raw: bytes, roles: list) -> int:
 
 
 async def upload_document(org, file, access_roles):
+    if Path(file.filename or "").suffix.lower() not in {".csv", ".xlsx", ".pdf", ".docx"}:
+        raise HTTPException(422, "XLSX, CSV, PDF yoki DOCX faylini tanlang.")
     data = await read_upload(file)
     try:
         return await ingest(
@@ -119,6 +140,13 @@ def terms(text: str) -> set:
 
 
 async def retrieve(org, role, question):
+    if cfg.DATABASE_URL:
+        vec = (await llm.embed(["search_query: " + question]))[0]
+        if vec:
+            hit = best_match(db.readable(org, role, vec), question, np.array(vec, dtype=np.float32))
+            if hit:
+                return hit
+        return best_match(db.readable(org, role), question, None)
     accessible = db.readable(org, role)
     keys = terms(question)
     if not accessible or not keys:
@@ -128,6 +156,13 @@ async def retrieve(org, role, question):
         emb = (await llm.embed(["search_query: " + question]))[0]
         if emb:
             vector = np.array(emb, dtype=np.float32)
+    return best_match(accessible, question, vector)
+
+
+def best_match(accessible, question, vector):
+    keys = terms(question)
+    if not keys:
+        return None
     matches = []
     for row in accessible:
         sim = 0
@@ -135,6 +170,9 @@ async def retrieve(org, role, question):
             v = np.frombuffer(row["embedding"], dtype=np.float32)
             if v.shape == vector.shape:
                 sim = float(v @ vector / (np.linalg.norm(v) * np.linalg.norm(vector) + 1e-9))
+        haystack = security.norm(row["text"])
+        if not sim and not any(key in haystack for key in keys) and not re.search("[а-я]", haystack):
+            continue
         for snippet in re.split(r"(?<=[.!?])\s+|\n+", row["text"]):
             if security.guard(snippet) != "safe":
                 continue

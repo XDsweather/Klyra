@@ -39,7 +39,10 @@ PASSWORD = os.getenv("DASHBOARD_PASSWORD", "klyra2026" if DEMO_MODE else "")
 OFFLINE = os.getenv("KLYRA_OFFLINE") == "1"
 TG_TOKEN = "" if OFFLINE else os.getenv("TG_TOKEN", "")
 OWNER_CHAT_ID = integer_env("OWNER_CHAT_ID", 0)
-CAMERA = str(DATA / "demo_camera.mp4") if DEMO_MODE else os.getenv("CAMERA_SOURCE", "0")
+CAMERA = os.getenv("CAMERA_SOURCE", "off")
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+VOICE = os.getenv("KLYRA_VOICE") == "1"
+DEMO_PASSWORD = "Klyra2026"
 ZONES = {"warehouse": [[0.08, 0.12], [0.94, 0.12], [0.94, 0.98], [0.08, 0.98]]}
 RULES = ("no_helmet", "no_vest", "restricted_zone", "after_hours")
 COOLDOWN = 30
@@ -84,7 +87,19 @@ def has_remote():
     return OLLAMA.rstrip("/") != OLLAMA_FALLBACK_URL.rstrip("/") and not OFFLINE
 
 
-EMBED = "nomic-embed-text"
+EMBED = os.getenv("EMBED_MODEL", "nomic-embed-text")
+EMBED_URL = endpoint("EMBED_URL", OLLAMA)
+ROUTED = any(os.getenv(f"LLM_{role}_URL") for role in ("MAIN", "FAST", "FAST2", "FALLBACK"))
+HOSTS = {
+    role: (endpoint(f"LLM_{role}_URL", OLLAMA_FALLBACK_URL if role == "FALLBACK" else OLLAMA),
+           os.getenv(f"LLM_{role}_MODEL") or model)
+    for role, model in (("MAIN", "qwen3:8b"), ("FAST", "qwen3:4b-instruct"),
+                        ("FAST2", "qwen3:4b-instruct"), ("FALLBACK", "qwen3:4b"))
+}
+if ROUTED:
+    LLM_MODEL = HOSTS["MAIN"][1]
+elif not os.getenv("OLLAMA_URL") and not OFFLINE_REMOTE:
+    LLM_MODEL = os.getenv("LLM_MODEL", "qwen3:8b")
 NO_LLM = os.getenv("KLYRA_NO_LLM") == "1"
 PROVIDERS = {"ollama", "openai", "deepseek", "claude", "gemini", "compatible"}
 ROLES = {"owner", "manager", "warehouse", "staff"}

@@ -46,3 +46,25 @@ INSERT INTO inventory_ledger(product_id,delta,reason,created_at)
  SELECT id,stock,'opening',datetime('now') FROM products p
  WHERE NOT EXISTS(SELECT 1 FROM inventory_ledger l WHERE l.product_id=p.id);
 CREATE TABLE IF NOT EXISTS reset_floor(name TEXT PRIMARY KEY,floor INTEGER NOT NULL);
+
+-- One-to-one extension of legacy business rows, including original catalog IDs.
+CREATE TABLE IF NOT EXISTS businesses(
+ id INTEGER PRIMARY KEY REFERENCES business(id) ON DELETE CASCADE,
+ slug TEXT UNIQUE, city TEXT NOT NULL DEFAULT '', branches INTEGER NOT NULL DEFAULT 1,
+ enabled TEXT NOT NULL DEFAULT '[]', summary TEXT NOT NULL DEFAULT '{}');
+CREATE TABLE IF NOT EXISTS business_members(
+ user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ business_id INTEGER NOT NULL REFERENCES business(id) ON DELETE CASCADE,
+ role TEXT NOT NULL CHECK(role IN ('owner','employee')), PRIMARY KEY(user_id,business_id));
+CREATE TABLE IF NOT EXISTS sessions(
+ digest TEXT PRIMARY KEY, user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+ business_id INTEGER REFERENCES business(id) ON DELETE SET NULL,
+ expires INTEGER NOT NULL, tutorial INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires);
+CREATE TABLE IF NOT EXISTS tutorial_progress(
+ user_id INTEGER REFERENCES users(id) ON DELETE CASCADE, role TEXT NOT NULL,
+ step INTEGER NOT NULL, PRIMARY KEY(user_id,role));
+CREATE TABLE IF NOT EXISTS task_hosts(
+ task_id INTEGER PRIMARY KEY REFERENCES tasks(id) ON DELETE CASCADE, host TEXT, model TEXT);
+CREATE INDEX IF NOT EXISTS doc_org ON documents(org_id);
+CREATE INDEX IF NOT EXISTS chunk_doc ON chunks(document_id);

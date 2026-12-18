@@ -25,6 +25,10 @@ async def seed(reset=False):
     from .onboarding import parse_catalog
 
     db.initialize()
+    if cfg.DEMO_MODE and (cfg.DATA / "demo/demoplast.zip").exists() and not reset:
+        from .tools.load_demo import load
+        await asyncio.to_thread(load)
+        return
     if db.business() and not reset:
         return
     source = cfg.DATA / "store_clothes.xlsx"

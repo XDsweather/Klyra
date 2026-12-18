@@ -2,6 +2,13 @@
 
 import json
 import sqlite3
+from contextvars import ContextVar
+from .postgres import Postgres
+
+current_org = ContextVar("current_org", default=None)
+current_user = ContextVar("current_user", default=None)
+current_session = ContextVar("current_session", default=None)
+current_role = ContextVar("current_role", default="owner")
 from collections import Counter
 from contextlib import contextmanager
 from datetime import datetime
@@ -20,6 +27,10 @@ def pack(obj) -> str:
 
 @contextmanager
 def connection(write=False) -> Iterator[sqlite3.Connection]:
+    if cfg.DATABASE_URL:
+        with Postgres(cfg.DATABASE_URL) as con:
+            yield con
+        return
     con = sqlite3.connect(cfg.DB, timeout=5)
     con.row_factory = sqlite3.Row
     try:
@@ -42,18 +53,27 @@ def rows(sql, *args) -> list[dict]:
 
 def execute(sql, *args) -> int:
     with connection(True) as con:
-        return con.execute(sql, args).lastrowid
+        return getattr(con.execute(sql, args), "lastrowid", None)
 
 
 def initialize():
     cfg.STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
     cfg.SNAPSHOTS.mkdir(mode=0o700, parents=True, exist_ok=True)
     with connection() as con:
-        con.executescript((cfg.BASE / "schema.sql").read_text(encoding="utf-8"))
+        schema = "schema_pg.sql" if cfg.DATABASE_URL else "schema.sql"
+        con.executescript((cfg.BASE / schema).read_text(encoding="utf-8"))
+        if not cfg.DATABASE_URL:
+            existing = {r[1] for r in con.execute("PRAGMA table_info(users)")}
+            for field in ("login", "password_hash"):
+                if field not in existing:
+                    con.execute(f"ALTER TABLE users ADD COLUMN {field} TEXT")
+            con.execute("CREATE UNIQUE INDEX IF NOT EXISTS account_login ON users(login)")
 
 
 def business() -> dict:
-    result = rows("SELECT id,name,type,tone,hours,language FROM business WHERE active=1")
+    query = "SELECT id,name,type,tone,hours,language FROM business WHERE "
+    selected = current_org.get()
+    result = rows(query + "id=?", selected) if selected else rows(query + "active=1")
     return result[0] if result else {}
 
 
@@ -62,12 +82,16 @@ def profile(org: int) -> dict:
 
 
 def create_business(
-    name: str, kind: str, tone: str, hours: str, catalog: list, prompts: dict, *, reset=False
+    name: str, kind: str, tone: str, hours: str, catalog: list, prompts: dict, *, reset=False, metadata=None, activate=True, member=None
 ) -> int:
     with connection(True) as con:
         if reset:
             if not cfg.DEMO_MODE:
                 raise ValueError("Reset available in demo mode only")
+            if con.execute("SELECT 1 FROM users WHERE login IS NOT NULL LIMIT 1").fetchone() or con.execute(
+                "SELECT 1 FROM businesses LIMIT 1"
+            ).fetchone():
+                raise ValueError("Use an isolated KLYRA_STATE for reset. This database contains accounts or businesses.")
             # Keep feed cursors and Telegram approval IDs monotonic across live resets.
             for table in ("tasks", "approvals"):
                 con.execute(
@@ -90,10 +114,11 @@ def create_business(
                 "documents",
             ):
                 con.execute(f"DELETE FROM {table}")
-        con.execute("UPDATE business SET active=0 WHERE active=1")
+        if activate:
+            con.execute("UPDATE business SET active=0 WHERE active=1")
         org = con.execute(
-            "INSERT INTO business VALUES(NULL,?,?,?,?,?,?,1)",
-            (name, kind, tone, hours, "uz", pack(prompts)),
+            "INSERT INTO business(name,type,tone,hours,language,profile_json,active) VALUES(?,?,?,?,?,?,?)",
+            (name, kind, tone, hours, "uz", pack(prompts), int(activate)),
         ).lastrowid
         if reset:
             con.execute("DELETE FROM business WHERE id!=?", (org,))
@@ -107,9 +132,15 @@ def create_business(
                        SELECT id,stock,'opening',? FROM products WHERE business_id=?""",
             (now(), org),
         )
-        if cfg.OWNER_CHAT_ID:
+        if metadata:
+            con.execute("INSERT INTO businesses(id,slug,city,branches,enabled,summary) VALUES(?,?,?,?,?,?)",
+                        (org, metadata.get("slug"), metadata["city"], metadata["branches"],
+                         pack(metadata["enabled"]), pack(metadata.get("summary", {}))))
+        if member:
+            con.execute("INSERT INTO business_members VALUES(?,?,'owner')", (member, org))
+        if cfg.OWNER_CHAT_ID and activate:
             con.execute(
-                "INSERT INTO users VALUES(NULL,?,'Owner','owner',?)", (str(cfg.OWNER_CHAT_ID), org)
+                "INSERT INTO users(tg_id,name,role,org_id) VALUES(?,'Owner','owner',?)", (str(cfg.OWNER_CHAT_ID), org)
             )
         return org
 
@@ -143,7 +174,9 @@ def place_order(
     with connection(True) as con:
         if (
             not items
-            or not con.execute("SELECT 1 FROM business WHERE id=? AND active=1", (org,)).fetchone()
+            or (current_org.get() is not None and current_org.get() != org)
+            or not con.execute("SELECT 1 FROM business WHERE id=? AND (active=1 OR id=?)",
+                               (org, current_org.get())).fetchone()
         ):
             raise ValueError("Inactive business")
         lines, low = [], []
@@ -159,7 +192,7 @@ def place_order(
             if not r:
                 raise ValueError("Stock or price changed")
             con.execute(
-                "INSERT INTO inventory_ledger VALUES(NULL,?,?,?,?)", (r[2], -qty, "order", now())
+                "INSERT INTO inventory_ledger(product_id,delta,reason,created_at) VALUES(?,?,?,?)", (r[2], -qty, "order", now())
             )
             lines.append(dict(name=n, qty=qty, price=price))
             if r[0] <= r[1]:
@@ -173,7 +206,7 @@ def place_order(
         ).rowcount:
             raise ValueError("Customer")
         oid = con.execute(
-            """INSERT INTO orders VALUES(NULL,?,?,?,?,'new',?,?)""",
+            """INSERT INTO orders(business_id,customer_id,items_json,total,status,created_at,customer_name) VALUES(?,?,?,?,'new',?,?)""",
             (org, cid, pack(lines), total, now(), name),
         ).lastrowid
         return oid, low
@@ -203,8 +236,9 @@ def log(
     retries=0,
     request="",
     final=False,
+    machine=None,
 ) -> int:
-    return execute(
+    tid = execute(
         """INSERT INTO tasks VALUES(
          (SELECT floor+1 FROM reset_floor WHERE name='tasks' AND NOT EXISTS(SELECT 1 FROM tasks)),
          ?,?,?,?,?,?,?,?,?,?,?,?)""",
@@ -221,12 +255,15 @@ def log(
         now(),
         int(final),
     )
+    if machine:
+        execute("INSERT INTO task_hosts VALUES(?,?,?)", tid, *machine)
+    return tid
 
 
 def feed(org: int, after: int) -> list[dict]:
     return rows(
-        """SELECT id,created_at ts,from_agent,to_agent,output text,CASE WHEN verify_reason='fallback' THEN 'fallback' ELSE status END AS status,ms,parent_id
-                   FROM tasks WHERE business_id=? AND id>? ORDER BY id LIMIT 500""",
+        """SELECT id,created_at ts,from_agent,to_agent,output text,CASE WHEN verify_reason='fallback' THEN 'fallback' ELSE status END AS status,ms,parent_id,h.host,h.model
+                   FROM tasks LEFT JOIN task_hosts h ON h.task_id=tasks.id WHERE business_id=? AND id>? ORDER BY id LIMIT 500""",
         org,
         after,
     )
@@ -234,7 +271,7 @@ def feed(org: int, after: int) -> list[dict]:
 
 def alert(org: int, kind: str, text: str, snapshot=None, source="system") -> int:
     return execute(
-        "INSERT INTO events VALUES(NULL,?,?,?,?,?,?)",
+        "INSERT INTO events(business_id,source,type,payload_json,snapshot_path,created_at) VALUES(?,?,?,?,?,?)",
         org,
         source,
         kind,
@@ -355,7 +392,7 @@ def decide(org: int, aid: int, approve: bool) -> bool:
         agency = "archive" if row["action"] == "draft_document" else "marketing"
         text = ("Tasdiqlandi" if approve else "Rad etildi") + " · " + row["summary"]
         if approve and row["action"] == "publish_post":
-            text = "E’lon qilindi (demo) · " + row["summary"]
+            text = "Qoralama tasdiqlandi · " + row["summary"]
         con.execute(
             """INSERT INTO tasks(business_id,parent_id,from_agent,to_agent,input,output,status,
                        verify_reason,retries,ms,created_at) VALUES(?,?,'manager',?,?,?,'done',?,0,0,?)""",
@@ -378,24 +415,30 @@ def setting(key: str, default=None):
 
 
 def set_setting(key: str, value):
-    execute("INSERT OR REPLACE INTO settings VALUES(?,?)", key, pack(value))
+    execute("INSERT INTO settings VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", key, pack(value))
 
 
 def add_document(org: int, title: str, filename: str, roles: list, chunks: list) -> int:
     with connection(True) as con:
         did = con.execute(
-            "INSERT INTO documents VALUES(NULL,?,?,?,?,?)", (org, title, filename, pack(roles), now())
+            "INSERT INTO documents(org_id,title,file_path,access_roles_json,uploaded_at) VALUES(?,?,?,?,?)", (org, title, filename, pack(roles), now())
         ).lastrowid
         con.executemany(
-            "INSERT INTO chunks VALUES(NULL,?,?,?,?,?)",
+            "INSERT INTO chunks(document_id,text,page,embedding,access_roles_json) VALUES(?,?,?,?,?)",
             [(did, text, page, vec, pack(roles)) for page, text, vec in chunks],
         )
+        if cfg.DATABASE_URL:
+            from .postgres import index_vectors
+            index_vectors(con, did)
         return did
 
 
-def readable(org: int, role: str) -> list[dict]:
+def readable(org: int, role: str, vector=None) -> list[dict]:
     if role not in cfg.ROLES:
         return []
+    if cfg.DATABASE_URL:
+        from .postgres import readable as pg_readable
+        return pg_readable(rows, org, role, vector)
     return rows(
         """SELECT c.id,d.title,c.page,c.text,c.embedding FROM chunks c
                    JOIN documents d ON d.id=c.document_id WHERE d.org_id=?
@@ -464,7 +507,7 @@ def adjust(org: int, id: int, old: int, stock: int) -> dict:
             "SELECT coalesce(sum(delta),0) FROM inventory_ledger WHERE product_id=?", (id,)
         ).fetchone()[0]
         con.execute(
-            "INSERT INTO inventory_ledger VALUES(NULL,?,?,?,?)",
+            "INSERT INTO inventory_ledger(product_id,delta,reason,created_at) VALUES(?,?,?,?)",
             (id, stock - balance, "owner count", now()),
         )
         return dict(row)
@@ -478,7 +521,7 @@ def task_status(org: int, tid: int):
 def save_settings(changes: dict):
     with connection(True) as con:
         con.executemany(
-            "INSERT OR REPLACE INTO settings VALUES(?,?)", [(k, pack(v)) for k, v in changes.items()]
+            "INSERT INTO settings VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", [(k, pack(v)) for k, v in changes.items()]
         )
 
 

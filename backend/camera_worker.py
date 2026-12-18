@@ -191,7 +191,7 @@ def source_label(source):
 
 
 def candidates():
-    if os.getenv("KLYRA_NO_CAMERA") == "1":
+    if os.getenv("KLYRA_NO_CAMERA") == "1" or cfg.CAMERA.lower() == "off":
         return []
     if cfg.DEMO_MODE:
         path = Path(cfg.CAMERA)
