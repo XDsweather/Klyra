@@ -81,7 +81,7 @@ async def authenticate(request: Request, call_next):
             host = request.headers.get("host", "")
             if origin not in (None, "http://" + host, "https://" + host):
                 return JSONResponse({"ok": False}, 403)
-        if path not in ("/api/login", "/api/register", "/api/logout"):
+        if path not in ("/api/login", "/api/register", "/api/logout") and not path.startswith("/api/table/"):
             token = request.cookies.get("klyra_session", "")
             if db.get_session(token) is None:
                 return JSONResponse({"ok": False}, 401)
@@ -702,6 +702,131 @@ async def save_telegram_connection(body: TelegramConnect):
         "owner_chat_id": cfg.OWNER_CHAT_ID or 0,
         "restart_required": bool(body.token),
     }
+
+
+class TableOrderItem(BaseModel):
+    product_id: int = Field(ge=1)
+    qty: int = Field(ge=1, le=50)
+
+
+class TableOrder(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    table: int = Field(ge=1, le=200)
+    customer_name: str = Field(default="Mehmon", max_length=60)
+    items: list[TableOrderItem] = Field(min_length=1, max_length=30)
+
+
+class TableReserve(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    table: int = Field(ge=1, le=200)
+    name: str = Field(min_length=1, max_length=60)
+    phone: str = Field(min_length=5, max_length=30)
+    time: str = Field(min_length=3, max_length=30)
+    guests: int = Field(default=2, ge=1, le=30)
+
+
+class TableWaiter(BaseModel):
+    table: int = Field(ge=1, le=200)
+    note: str = Field(default="", max_length=120)
+
+
+@app.get("/api/table/menu")
+async def table_menu():
+    biz = db.business()
+    if not biz:
+        return {"business": None, "products": []}
+    return {
+        "business": {"name": biz["name"], "type": biz["type"], "hours": biz["hours"]},
+        "products": [
+            {
+                "id": p["id"],
+                "name": p["name"],
+                "category": p["category"],
+                "price": p["price"],
+                "stock": p["stock"],
+                "description": p.get("description") or "",
+            }
+            for p in db.products(biz["id"])
+            if p["stock"] > 0
+        ],
+    }
+
+
+@app.post("/api/table/order")
+async def table_order(body: TableOrder):
+    import json
+
+    biz = db.business()
+    if not biz:
+        raise HTTPException(404, "Biznes topilmadi")
+    org = biz["id"]
+    catalog = {p["id"]: p for p in db.products(org)}
+    line_items = []
+    total = 0
+    for it in body.items:
+        prod = catalog.get(it.product_id)
+        if not prod:
+            raise HTTPException(404, "Mahsulot topilmadi")
+        if it.qty > prod["stock"]:
+            raise HTTPException(409, f"{prod['name']} yetarli emas (qoldiq: {prod['stock']})")
+        line_items.append({"name": prod["name"], "qty": it.qty, "price": prod["price"]})
+        total += prod["price"] * it.qty
+    cname = f"{body.customer_name or 'Mehmon'} (Stol #{body.table})"
+    tg_id = f"table:{body.table}"
+    with db.connection() as c:
+        c.execute(
+            "INSERT OR IGNORE INTO customers(business_id,tg_id,name,phone,language,notes,last_seen) VALUES(?,?,?,?,?,?,datetime('now'))",
+            (org, tg_id, cname, "", "uz", "{}"),
+        )
+        cust_id = c.execute(
+            "SELECT id FROM customers WHERE business_id=? AND tg_id=?", (org, tg_id)
+        ).fetchone()["id"]
+        oid_new = c.execute(
+            "INSERT INTO orders(business_id,customer_id,items_json,total,status,created_at,customer_name) VALUES(?,?,?,?,?,datetime('now'),?)",
+            (org, cust_id, json.dumps(line_items, ensure_ascii=False), total, "new", cname),
+        ).lastrowid
+    summary = ", ".join(f"{x['name']} × {x['qty']}" for x in line_items)
+    db.log(org, "sales", "done", f"QR buyurtma · Stol #{body.table}: {summary} ({total:,} so‘m)".replace(",", " "), final=True)
+    eventbus.emit("order", text=f"Stol #{body.table} — {summary}")
+    return {"ok": True, "order_id": oid_new, "total": total, "table": body.table}
+
+
+@app.post("/api/table/reserve")
+async def table_reserve(body: TableReserve):
+    import json
+
+    biz = db.business()
+    if not biz:
+        raise HTTPException(404, "Biznes topilmadi")
+    org = biz["id"]
+    msg = f"Stol #{body.table} band qilindi: {body.name} ({body.phone}) · {body.guests} kishi · {body.time}"
+    with db.connection() as c:
+        c.execute(
+            "INSERT INTO events(business_id,source,type,payload_json,snapshot_path,created_at) VALUES(?,?,?,?,?,datetime('now'))",
+            (org, "table_qr", "reservation", json.dumps({"text": msg, "table": body.table, "time": body.time, "guests": body.guests}, ensure_ascii=False), ""),
+        )
+    db.log(org, "sales", "done", msg, final=True)
+    eventbus.emit("alert", text=msg)
+    return {"ok": True, "message": msg}
+
+
+@app.post("/api/table/waiter")
+async def table_waiter(body: TableWaiter):
+    import json
+
+    biz = db.business()
+    if not biz:
+        raise HTTPException(404, "Biznes topilmadi")
+    org = biz["id"]
+    msg = f"Ofitsant chaqirildi · Stol #{body.table}" + (f" ({body.note})" if body.note else "")
+    with db.connection() as c:
+        c.execute(
+            "INSERT INTO events(business_id,source,type,payload_json,snapshot_path,created_at) VALUES(?,?,?,?,?,datetime('now'))",
+            (org, "table_qr", "waiter_call", json.dumps({"text": msg, "table": body.table}, ensure_ascii=False), ""),
+        )
+    db.log(org, "manager", "done", msg, final=True)
+    eventbus.emit("alert", text=msg)
+    return {"ok": True, "message": msg}
 
 
 @app.get("/snapshots/{filename}")

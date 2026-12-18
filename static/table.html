@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Klyra — Stol menyusi</title>
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <style>
+    body {
+      background: #f7f7f5;
+      color: #0a0a0a;
+      margin: 0;
+      font-family: var(--font-sans);
+    }
+    .tbl-wrap {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 18px 16px 96px;
+    }
+    .tbl-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1.5px solid #0a0a0a;
+      margin-bottom: 16px;
+    }
+    .tbl-biz {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin: 0;
+    }
+    .tbl-badge {
+      background: #0a0a0a;
+      color: #ffffff;
+      padding: 5px 12px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .tbl-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+    .tbl-tab {
+      border: 1px solid #0a0a0a;
+      background: #ffffff;
+      color: #0a0a0a;
+      padding: 10px 8px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .tbl-tab.is-active {
+      background: #0a0a0a;
+      color: #ffffff;
+    }
+    .tbl-card {
+      background: #ffffff;
+      border: 1px solid #e5e5e2;
+      border-radius: 6px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+    .menu-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .menu-name {
+      font-weight: 700;
+      font-size: 0.94rem;
+    }
+    .menu-meta {
+      font-size: 0.8rem;
+      color: #555;
+      margin-top: 2px;
+    }
+    .qty-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .qty-btn {
+      width: 30px;
+      height: 30px;
+      border: 1px solid #0a0a0a;
+      background: #fff;
+      color: #0a0a0a;
+      font-weight: 800;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .qty-val {
+      min-width: 18px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .cart-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: #ffffff;
+      border-top: 1.5px solid #0a0a0a;
+      padding: 12px 16px;
+    }
+    .cart-inner {
+      max-width: 520px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .tbl-status {
+      padding: 12px 14px;
+      border-radius: 6px;
+      border: 1px solid #16a34a;
+      background: #f0fdf4;
+      color: #166534;
+      font-weight: 700;
+      font-size: 0.88rem;
+      margin-bottom: 12px;
+    }
+    .tbl-status.is-err {
+      border-color: #dc2626;
+      background: #fef2f2;
+      color: #991b1b;
+    }
+    .waiter-btn {
+      width: 100%;
+      padding: 18px;
+      font-size: 1rem;
+      font-weight: 800;
+      background: #0a0a0a;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main class="tbl-wrap">
+    <header class="tbl-head">
+      <div>
+        <h1 id="biz-name" class="tbl-biz">Klyra</h1>
+        <div id="biz-hours" class="menu-meta"></div>
+      </div>
+      <span id="table-badge" class="tbl-badge">Stol #1</span>
+    </header>
+
+    <div id="tbl-status" class="tbl-status" role="status" hidden></div>
+
+    <div class="tbl-tabs" role="tablist">
+      <button type="button" class="tbl-tab is-active" data-tab="menu">Menyu</button>
+      <button type="button" class="tbl-tab" data-tab="reserve">Band qilish</button>
+      <button type="button" class="tbl-tab" data-tab="waiter">Ofitsant</button>
+    </div>
+
+    <section id="tab-menu">
+      <div id="menu-list"></div>
+    </section>
+
+    <section id="tab-reserve" hidden>
+      <form id="reserve-form" class="tbl-card" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="form-field">
+          <label class="form-label" for="res-name">Ismingiz</label>
+          <input id="res-name" class="form-input" required placeholder="Ali" />
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="res-phone">Telefon</label>
+          <input id="res-phone" class="form-input mono" required placeholder="+998901234567" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-field">
+            <label class="form-label" for="res-time">Vaqt</label>
+            <input id="res-time" type="time" class="form-input mono" required value="19:00" />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="res-guests">Mehmonlar</label>
+            <input id="res-guests" type="number" class="form-input mono" min="1" max="30" value="2" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Stolni band qilish</button>
+      </form>
+    </section>
+
+    <section id="tab-waiter" hidden>
+      <div class="tbl-card" style="display:flex;flex-direction:column;gap:12px;">
+        <p style="margin:0;color:#444;font-size:0.9rem;">Bir bosishda ofitsantni stolingizga chaqiring.</p>
+        <input id="waiter-note" class="form-input" placeholder="Izoh (ixtiyoriy, masalan: chek / suv)" />
+        <button type="button" id="waiter-call-btn" class="waiter-btn">Ofitsant chaqirish</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="cart-bar" class="cart-bar" hidden>
+    <div class="cart-inner">
+      <div>
+        <div style="font-size:0.76rem;color:#555;">Jami</div>
+        <strong id="cart-total" class="mono">0 so‘m</strong>
+      </div>
+      <button type="button" id="order-submit-btn" class="btn btn-primary">Buyurtma berish</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(location.search);
+      const tableNum = Math.max(1, parseInt(params.get('table') || '1', 10) || 1);
+      document.getElementById('table-badge').textContent = `Stol #${tableNum}`;
+
+      const statusEl = document.getElementById('tbl-status');
+      const menuList = document.getElementById('menu-list');
+      const cartBar = document.getElementById('cart-bar');
+      const cartTotalEl = document.getElementById('cart-total');
+
+      let products = [];
+      const cart = new Map();
+
+      const fmt = (n) => `${Number(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} so‘m`;
+      const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+      function showStatus(msg, err = false) {
+        statusEl.hidden = false;
+        statusEl.className = err ? 'tbl-status is-err' : 'tbl-status';
+        statusEl.textContent = msg;
+      }
+
+      function updateCart() {
+        let total = 0;
+        let count = 0;
+        for (const p of products) {
+          const q = cart.get(p.id) || 0;
+          total += q * p.price;
+          count += q;
+        }
+        cartTotalEl.textContent = fmt(total);
+        cartBar.hidden = count === 0;
+      }
+
+      function renderMenu() {
+        if (!products.length) {
+          menuList.innerHTML = '<div class="tbl-card">Hozircha menyu bo‘sh.</div>';
+          return;
+        }
+        menuList.innerHTML = products.map((p) => {
+          const q = cart.get(p.id) || 0;
+          return `
+            <div class="tbl-card">
+              <div class="menu-row">
+                <div>
+                  <div class="menu-name">${esc(p.name)}</div>
+                  <div class="menu-meta">${esc(p.category)} · ${fmt(p.price)}</div>
+                </div>
+                <div class="qty-box">
+                  <button type="button" class="qty-btn" data-op="-" data-id="${p.id}">−</button>
+                  <span class="qty-val mono">${q}</span>
+                  <button type="button" class="qty-btn" data-op="+" data-id="${p.id}">+</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        menuList.querySelectorAll('.qty-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = Number(btn.dataset.id);
+            const p = products.find((x) => x.id === id);
+            if (!p) return;
+            const cur = cart.get(id) || 0;
+            const next = btn.dataset.op === '+' ? Math.min(p.stock, cur + 1) : Math.max(0, cur - 1);
+            if (next === 0) cart.delete(id);
+            else cart.set(id, next);
+            renderMenu();
+            updateCart();
+          });
+        });
+      }
+
+      document.querySelectorAll('.tbl-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.tbl-tab').forEach((t) => t.classList.toggle('is-active', t === tab));
+          const key = tab.dataset.tab;
+          document.getElementById('tab-menu').hidden = key !== 'menu';
+          document.getElementById('tab-reserve').hidden = key !== 'reserve';
+          document.getElementById('tab-waiter').hidden = key !== 'waiter';
+          if (key !== 'menu') cartBar.hidden = true;
+          else updateCart();
+        });
+      });
+
+      document.getElementById('order-submit-btn').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        const items = Array.from(cart.entries()).map(([product_id, qty]) => ({ product_id, qty }));
+        if (!items.length) return;
+        btn.disabled = true;
+        try {
+          const res = await fetch('/api/table/order', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ table: tableNum, customer_name: 'Mehmon', items }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.detail || 'Xatolik');
+          cart.clear();
+          renderMenu();
+          updateCart();
+          showStatus(`Buyurtma qabul qilindi! #${data.order_id} · ${fmt(data.total)}`);
+        } catch (err) {
+          showStatus(err.message, true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('reserve-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const res = await fetch('/api/table/reserve', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              table: tableNum,
+              name: document.getElementById('res-name').value.trim(),
+              phone: document.getElementById('res-phone').value.trim(),
+              time: document.getElementById('res-time').value,
+              guests: Number(document.getElementById('res-guests').value || 2),
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.detail || 'Xatolik');
+          showStatus(data.message);
+          e.target.reset();
+        } catch (err) {
+          showStatus(err.message, true);
+        }
+      });
+
+      document.getElementById('waiter-call-btn').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        try {
+          const res = await fetch('/api/table/waiter', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              table: tableNum,
+              note: document.getElementById('waiter-note').value.trim(),
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.detail || 'Xatolik');
+          showStatus('Ofitsant chaqirildi! Tez orada yetib boradi.');
+          document.getElementById('waiter-note').value = '';
+        } catch (err) {
+          showStatus(err.message, true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      fetch('/api/table/menu')
+        .then((r) => r.json())
+        .then((d) => {
+          if (d.business) {
+            document.getElementById('biz-name').textContent = d.business.name;
+            document.getElementById('biz-hours').textContent = d.business.hours || '';
+          }
+          products = d.products || [];
+          renderMenu();
+        })
+        .catch(() => showStatus('Menyuni yuklab bo‘lmadi.', true));
+    })();
+  </script>
+</body>
+</html>

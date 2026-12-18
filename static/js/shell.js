@@ -6,6 +6,7 @@
   const NAV_ITEMS = [
     { id: 'dashboard',  href: 'index.html',      icon: 'layout-dashboard', key: 'nav_dashboard' },
     { id: 'onboarding', href: 'onboarding.html', icon: 'plug',             key: 'nav_onboarding' },
+    { id: 'qr-tables',  href: 'qr-tables.html',  icon: 'qr-code',          key: 'nav_qr_tables' },
     { id: 'archive',    href: 'archive.html',    icon: 'folder-open',      key: 'nav_archive' },
     { id: 'agents',     href: 'agents.html',     icon: 'network',          key: 'nav_agents' },
     { id: 'settings',   href: 'settings.html',   icon: 'settings',         key: 'nav_settings' },

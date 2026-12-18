@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Klyra Business — Stol QR kodlari</title>
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/pages.css?v=3" />
+  <style>
+    .qr-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 12px;
+    }
+    .qr-controls .form-field {
+      width: 140px;
+    }
+    .qr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+    .qr-card {
+      border: 1.5px solid #0a0a0a;
+      background: #ffffff;
+      border-radius: 6px;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+      break-inside: avoid;
+    }
+    .qr-card-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #0a0a0a;
+      margin: 0;
+    }
+    .qr-card-sub {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+    .qr-box {
+      padding: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qr-box img, .qr-box canvas, .qr-box svg {
+      display: block;
+      width: 148px;
+      height: 148px;
+    }
+    .qr-link {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      text-decoration: underline;
+      word-break: break-all;
+    }
+    @media print {
+      .sidebar, .topbar, .cloud-banner, .mock-banner, .qr-no-print, .chat-fab, #klyra-chat-panel {
+        display: none !important;
+      }
+      .app-shell, .main-col, .page-content {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .qr-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content" data-i18n="skip_to_main">Asosiy kontentga o'tish</a>
+
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-col">
+      <header id="app-topbar" class="topbar"></header>
+      <div id="cloud-warning-banner" class="cloud-banner" role="alert" hidden></div>
+
+      <main id="main-content" class="page-content">
+        <div class="page-header qr-no-print">
+          <div>
+            <h2 class="page-title">Stol QR kodlari</h2>
+            <p class="page-subtitle">Har bir stol uchun QR kod yarating — mijoz skanerlab menyudan buyurtma beradi, stol band qiladi yoki ofitsant chaqiradi.</p>
+          </div>
+          <button type="button" id="qr-print-btn" class="btn">Chop etish</button>
+        </div>
+
+        <section class="panel qr-no-print">
+          <div class="panel-body">
+            <form id="qr-gen-form" class="qr-controls">
+              <div class="form-field">
+                <label class="form-label" for="qr-count">Stollar soni</label>
+                <input id="qr-count" type="number" class="form-input mono" min="1" max="50" value="6" />
+              </div>
+              <div class="form-field" style="width:auto;min-width:260px;flex:1;">
+                <label class="form-label" for="qr-base">Asosiy manzil (telefonlar uchun)</label>
+                <input id="qr-base" type="text" class="form-input mono" placeholder="http://192.168.1.10:8000" />
+              </div>
+              <button type="submit" class="btn btn-primary">QR kodlarni yaratish</button>
+            </form>
+          </div>
+        </section>
+
+        <div id="qr-grid" class="qr-grid" aria-live="polite"></div>
+      </main>
+    </div>
+  </div>
+
+  <script src="./vendor/qrcode.min.js"></script>
+  <script src="./js/icons.js"></script>
+  <script src="./js/i18n.js"></script>
+  <script src="./js/mock-data.js"></script>
+  <script src="./js/api.js"></script>
+  <script src="./js/shell.js"></script>
+  <script src="./js/chat-widget.js"></script>
+  <script>
+    (function () {
+      const grid = document.getElementById('qr-grid');
+      const countInput = document.getElementById('qr-count');
+      const baseInput = document.getElementById('qr-base');
+      const form = document.getElementById('qr-gen-form');
+      const printBtn = document.getElementById('qr-print-btn');
+
+      let bizName = 'Klyra Business';
+
+      function renderQRCards(count, baseUrl) {
+        const cleanBase = baseUrl.replace(/\/+$/, '');
+        const total = Math.max(1, Math.min(50, Number(count) || 6));
+        grid.innerHTML = '';
+
+        for (let i = 1; i <= total; i++) {
+          const url = `${cleanBase}/table.html?table=${i}`;
+          const card = document.createElement('div');
+          card.className = 'qr-card';
+          card.innerHTML = `
+            <div class="qr-card-sub">${window.KlyraShell.escapeHtml(bizName)}</div>
+            <h3 class="qr-card-title">Stol #${i}</h3>
+            <div class="qr-box" id="qr-box-${i}"></div>
+            <div class="qr-card-sub">Menyu · Band qilish · Ofitsant</div>
+            <a class="qr-link mono" href="${url}" target="_blank" rel="noopener">${url}</a>
+          `;
+          grid.appendChild(card);
+
+          const box = card.querySelector(`#qr-box-${i}`);
+          if (typeof window.qrcode === 'function') {
+            const qr = window.qrcode(0, 'M');
+            qr.addData(url);
+            qr.make();
+            box.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+          } else {
+            box.textContent = 'QR yuklanmadi';
+          }
+        }
+      }
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        renderQRCards(countInput.value, baseInput.value.trim() || location.origin);
+      });
+
+      printBtn.addEventListener('click', () => window.print());
+
+      async function init() {
+        await window.KlyraShell.boot('qr-tables');
+        window.KlyraChatWidget.renderWidget();
+        try {
+          const [biz, health] = await Promise.all([
+            window.KlyraAPI.getBusiness().catch(() => null),
+            window.KlyraAPI.getHealth().catch(() => null),
+          ]);
+          if (biz && biz.name) bizName = biz.name;
+          if (health && health.lan_url) {
+            baseInput.value = health.lan_url.replace(/\/\?live.*$/, '').replace(/\/+$/, '');
+          } else {
+            baseInput.value = location.origin;
+          }
+        } catch (_) {
+          baseInput.value = location.origin;
+        }
+        renderQRCards(countInput.value, baseInput.value || location.origin);
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
