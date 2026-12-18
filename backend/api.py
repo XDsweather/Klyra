@@ -14,7 +14,7 @@ from fastapi import FastAPI, Form, HTTPException, Query, Request, Response, Uplo
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import bot, camera_worker, db, eventbus, llm, security
@@ -193,6 +193,13 @@ class ProductCreate(BaseModel):
     stock: int = Field(ge=0, le=10**7)
     description: str = Field("", max_length=600)
 
+    @field_validator("name", "category", "description")
+    @classmethod
+    def no_formula_injection(cls, v: str) -> str:
+        if v and v.startswith(("=", "+", "-", "@")):
+            raise ValueError("Formula prefix is not allowed")
+        return v
+
 
 class ProductStockDelta(BaseModel):
     delta: int = Field(ge=-100000, le=100000)
@@ -358,9 +365,28 @@ async def products():
 async def create_product(body: ProductCreate):
     try:
         item = db.add_product(oid(), body.name, body.category, body.price, body.stock, body.description)
+    except ValueError as exc:
+        raise HTTPException(422, "Bu mahsulot nomi katalogda allaqachon mavjud") from exc
     except Exception as exc:
-        raise HTTPException(422, "Mahsulot qo‘shib bo‘lmadi (nomi takrorlangan bo‘lishi mumkin)") from exc
+        raise HTTPException(422, "Mahsulot qo‘shib bo‘lmadi") from exc
     return {"ok": True, "product": item}
+
+
+@app.post("/api/products/import")
+async def import_products_merge(file: UploadFile):
+    from .onboarding import parse_catalog, read_upload
+
+    if not (file.filename or "").lower().endswith(".xlsx"):
+        raise HTTPException(422, "Faqat .xlsx fayl qabul qilinadi")
+    raw = await read_upload(file)
+    try:
+        catalog = await asyncio.to_thread(parse_catalog, raw)
+    except Exception as exc:
+        raise HTTPException(422, "Excel fayl formati noto‘g‘ri") from exc
+    org = oid()
+    added, updated = db.merge_products(org, catalog)
+    db.log(org, "warehouse", "done", f"Excel yangilandi · +{added} yangi, {updated} yangilandi")
+    return {"ok": True, "added": added, "updated": updated, "products_count": added + updated}
 
 
 @app.post("/api/products/{pid}/stock")

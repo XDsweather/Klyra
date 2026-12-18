@@ -413,6 +413,9 @@
       persist();
       return { ok: true, product: { id: catalog.length, low_stock_threshold: 3, ...item } };
     },
+    async importProductsMerge() {
+      return { ok: true, added: 0, updated: 0, products_count: 0 };
+    },
     async adjustProductStock(id, delta) {
       const catalog = state.catalogMode === 'cafe' ? state.cafeCatalog : state.clothesCatalog;
       const idx = Number(id) - 1;

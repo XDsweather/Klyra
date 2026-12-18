@@ -194,6 +194,14 @@
         body: JSON.stringify(payload),
       });
     },
+    async importProductsMerge(formData) {
+      await ensureInit();
+      if (MOCK) return window.KlyraMock.importProductsMerge(formData);
+      return request('/api/products/import', {
+        method: 'POST',
+        body: formData,
+      });
+    },
     async adjustProductStock(id, delta) {
       await ensureInit();
       if (MOCK) return window.KlyraMock.adjustProductStock(id, delta);

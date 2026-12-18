@@ -71,9 +71,15 @@ def update_business(org: int, name: str, kind: str, tone: str, hours: str) -> di
 
 
 def add_product(org: int, name: str, category: str, price: int, stock: int, description: str = "") -> dict:
+    from . import security
+
+    target_key = security.norm(name)
     with connection(True) as con:
         if not con.execute("SELECT 1 FROM business WHERE id=? AND active=1", (org,)).fetchone():
             raise ValueError("Inactive business")
+        existing = con.execute("SELECT name FROM products WHERE business_id=?", (org,)).fetchall()
+        if any(security.norm(r["name"]) == target_key for r in existing):
+            raise ValueError("Duplicate product")
         pid = con.execute(
             "INSERT INTO products(business_id,name,category,price,stock,attributes_json) VALUES(?,?,?,?,?,?)",
             (org, name, category, price, stock, pack({"description": description})),
@@ -92,6 +98,48 @@ def add_product(org: int, name: str, category: str, price: int, stock: int, desc
             low_stock_threshold=3,
             description=description,
         )
+
+
+def merge_products(org: int, catalog: list) -> tuple[int, int]:
+    """Merge parsed Excel rows into the active business without wiping orders/chats/docs."""
+    from . import security
+
+    added, updated = 0, 0
+    with connection(True) as con:
+        if not con.execute("SELECT 1 FROM business WHERE id=? AND active=1", (org,)).fetchone():
+            raise ValueError("Inactive business")
+        existing_rows = con.execute(
+            "SELECT id,name,stock FROM products WHERE business_id=?", (org,)
+        ).fetchall()
+        by_norm = {security.norm(r["name"]): r for r in existing_rows}
+        stamp = now()
+        for name, category, price, stock, description in catalog:
+            key = security.norm(name)
+            match = by_norm.get(key)
+            if match:
+                con.execute(
+                    "UPDATE products SET name=?,category=?,price=?,stock=?,attributes_json=? WHERE id=?",
+                    (name, category, price, stock, pack({"description": description}), match["id"]),
+                )
+                delta = stock - match["stock"]
+                if delta != 0:
+                    con.execute(
+                        "INSERT INTO inventory_ledger VALUES(NULL,?,?,?,?)",
+                        (match["id"], delta, "excel import", stamp),
+                    )
+                updated += 1
+            else:
+                pid = con.execute(
+                    "INSERT INTO products(business_id,name,category,price,stock,attributes_json) VALUES(?,?,?,?,?,?)",
+                    (org, name, category, price, stock, pack({"description": description})),
+                ).lastrowid
+                con.execute(
+                    "INSERT INTO inventory_ledger VALUES(NULL,?,?,?,?)",
+                    (pid, stock, "excel import", stamp),
+                )
+                by_norm[key] = {"id": pid, "name": name, "stock": stock}
+                added += 1
+    return added, updated
 
 
 def profile(org: int) -> dict:

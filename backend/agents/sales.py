@@ -47,7 +47,8 @@ def search(catalog: list, query: str) -> list:
         return (
             int(norm(p["name"]) in norm(query) and len(norm(p["name"])) > 3) * 10
             + 3 * len(n & tokens)
-            + len(words(p["category"]) & tokens)
+            + 2 * len(words(p.get("description", "")) & tokens)
+            + len(words(p.get("category", "")) & tokens)
         )
 
     scores = [(score(p), p) for p in catalog]
@@ -265,8 +266,11 @@ class Sales(SubAgent):
         stripped = r.output
         for item in current.values():
             stripped = stripped.replace(item["name"], "")
-            if item["description"]:
+            if item.get("category"):
+                stripped = stripped.replace(item["category"], "")
+            if item.get("description"):
                 stripped = stripped.replace(item["description"][:55], "")
+                stripped = stripped.replace(item["description"], "")
         if t.ru != bool(re.search("[а-яА-ЯёЁ]", stripped)):
             return "Incorrect response language"
         return ""

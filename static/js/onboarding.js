@@ -222,22 +222,17 @@
       const btn = document.getElementById('ob-submit-btn');
       btn.disabled = true;
       const fd = new FormData();
-      fd.set('name', document.getElementById('ob-name').value.trim() || (currentBiz && currentBiz.name) || 'Klyra Biznes');
-      fd.set('type', document.getElementById('ob-type').value);
-      fd.set('tone', document.getElementById('ob-tone').value);
-      fd.set('hours', document.getElementById('ob-hours').value.trim() || '09:00-20:00');
       if (selectedFile) {
         fd.set('file', selectedFile);
       } else {
         fd.set('file', new Blob(['mock'], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'katalog.xlsx');
       }
       try {
-        const res = await api.onboard(fd);
+        const res = await api.importProductsMerge(fd);
         if (res && res.ok) {
-          showToast(`Katalog yangilandi: ${res.products_count ?? 0} ta mahsulot`, 'ok');
+          showToast(`Katalog yangilandi: +${res.added ?? 0} yangi, ${res.updated ?? 0} yangilandi`, 'ok');
           setFile(null);
           fileInput.value = '';
-          await refreshHeader();
           await loadAll();
           window.KlyraChatWidget.refreshChips();
         } else {
