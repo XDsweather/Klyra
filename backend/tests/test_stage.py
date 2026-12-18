@@ -5,7 +5,6 @@ import os
 import tempfile
 import time
 import unittest
-import zipfile
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -194,36 +193,6 @@ class Stage(unittest.TestCase):
         self.assertEqual(vals["OWNER_CHAT_ID"], "14")
         self.assertEqual(vals["TG_TOKEN"], "test-value")
         self.assertEqual(self.cfg.ENV.stat().st_mode & 0o777, 0o600)
-
-    def test_frontend_merge(self):
-        from backend.tools.merge_frontend import merge
-
-        root = self.folder / "project"
-        (root / "backend").mkdir(parents=True)
-        marker = root / "backend" / "keep"
-        marker.write_text("intact")
-        export = self.folder / "release"
-        for folder in ("static", "pitch", "data"):
-            (export / folder).mkdir(parents=True)
-            (export / folder / "index.html").write_text("first")
-        (export / "start.sh").write_text("ignore")
-        merge(export, root)
-        self.assertFalse((root / "start.sh").exists())
-        z = self.folder / "bundle.zip"
-        with zipfile.ZipFile(z, "w") as f:
-            for folder in ("static", "pitch", "data"):
-                f.writestr("package/" + folder + "/index.html", "second")
-        merge(z, root)
-        self.assertEqual((root / "static/index.html").read_text(), "second")
-        with zipfile.ZipFile(z, "a") as f:
-            f.writestr("../bad", "x")
-        with self.assertRaises(ValueError):
-            merge(z, root)
-        (export / "pitch/index.html").unlink()
-        with self.assertRaises(ValueError):
-            merge(export, root)
-        self.assertEqual((root / "pitch/index.html").read_text(), "second")
-        self.assertEqual(marker.read_text(), "intact")
 
     def test_gpu_profiles_and_manual_pairing(self):
         from backend.tools import gpu, set_gpu_host

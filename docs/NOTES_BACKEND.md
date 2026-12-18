@@ -14,7 +14,7 @@ Backend alohida `backend` tarmog‘ida. Boshlang‘ich ish papkasida umumiy Git 
 
 ## Sinov va cheklovlar
 
-Mac’da `./start.command` ni ishga tushiring. Standart port band bo‘lsa terminaldagi URL’dan foydalaning. `python backend/tests/smoke_test.py` yetti bosqichni yangi vaqtinchalik bazada o‘tkazadi. `--ollama` haqiqiy modelni talab qiladi. Batafsil buyruqlar [README.md](README.md) da.
+Mac’da `./start.command` ni ishga tushiring. Standart port band bo‘lsa terminaldagi URL’dan foydalaning. `python backend/tests/smoke_test.py` yetti bosqichni yangi vaqtinchalik bazada o‘tkazadi. `--ollama` haqiqiy modelni talab qiladi. Batafsil buyruqlar [README.md](../README.md) da.
 
 Katalog, o‘zbekcha va ruscha savdo, injeksiyani bloklash, takroriy tekshiruv, buyurtma, tasdiqlar, ombor auditi, PDF/DOCX, Excel importi va hisobot lokal sinovdan o‘tdi. Telegram tugmalari soxta transportda tekshirildi. Jonli Telegram, pullik bulut provayderlari, real kamera/RTSP, Windows va frontend birlashmasi bu kompyuterda yakuniy sinovdan o‘tmagan. Jamoaning `data/demo_camera.mp4` fayli yo‘q bo‘lsa kamera o‘chgan holda qoladi.
 

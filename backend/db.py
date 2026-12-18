@@ -8,6 +8,7 @@ from datetime import datetime
 from typing import Iterator
 
 from . import config as cfg
+from . import supabase_sync
 
 
 def now() -> str:
@@ -111,7 +112,20 @@ def create_business(
             con.execute(
                 "INSERT INTO users VALUES(NULL,?,'Owner','owner',?)", (str(cfg.OWNER_CHAT_ID), org)
             )
-        return org
+    supabase_sync.enqueue(
+        "business",
+        {
+            "local_id": org,
+            "name": name,
+            "type": kind,
+            "tone": tone,
+            "hours": hours,
+            "language": "uz",
+            "profile_json": prompts,
+            "products": catalog,
+        },
+    )
+    return org
 
 
 def products(org: int) -> list[dict]:
@@ -176,7 +190,17 @@ def place_order(
             """INSERT INTO orders VALUES(NULL,?,?,?,?,'new',?,?)""",
             (org, cid, pack(lines), total, now(), name),
         ).lastrowid
-        return oid, low
+    supabase_sync.enqueue(
+        "order",
+        {
+            "local_org_id": org,
+            "local_id": oid,
+            "customer_name": name,
+            "items": lines,
+            "total": total,
+        },
+    )
+    return oid, low
 
 
 def orders(org: int, limit: int) -> list[dict]:
@@ -204,7 +228,7 @@ def log(
     request="",
     final=False,
 ) -> int:
-    return execute(
+    tid = execute(
         """INSERT INTO tasks VALUES(
          (SELECT floor+1 FROM reset_floor WHERE name='tasks' AND NOT EXISTS(SELECT 1 FROM tasks)),
          ?,?,?,?,?,?,?,?,?,?,?,?)""",
@@ -221,6 +245,25 @@ def log(
         now(),
         int(final),
     )
+    if final:
+        supabase_sync.enqueue(
+            "task",
+            {
+                "local_org_id": org,
+                "local_id": tid,
+                "parent_id": parent,
+                "from_agent": sender,
+                "to_agent": to,
+                "input": request,
+                "output": text,
+                "status": status,
+                "verify_reason": reason,
+                "retries": retries,
+                "ms": ms,
+                "final": final,
+            },
+        )
+    return tid
 
 
 def feed(org: int, after: int) -> list[dict]:
@@ -233,7 +276,7 @@ def feed(org: int, after: int) -> list[dict]:
 
 
 def alert(org: int, kind: str, text: str, snapshot=None, source="system") -> int:
-    return execute(
+    eid = execute(
         "INSERT INTO events VALUES(NULL,?,?,?,?,?,?)",
         org,
         source,
@@ -242,6 +285,17 @@ def alert(org: int, kind: str, text: str, snapshot=None, source="system") -> int
         snapshot,
         now(),
     )
+    supabase_sync.enqueue(
+        "event",
+        {
+            "local_org_id": org,
+            "source": source,
+            "type": kind,
+            "text": text,
+            "snapshot": snapshot,
+        },
+    )
+    return eid
 
 
 def alerts(org: int, limit: int) -> list[dict]:
@@ -299,7 +353,7 @@ def stats(org: int) -> dict:
 def propose(org: int, task: int, action: str, summary: str, payload: dict) -> int:
     if action not in cfg.RISKY:
         raise ValueError("Unknown action")
-    return execute(
+    aid = execute(
         """INSERT INTO approvals(id,business_id,task_id,action,summary,payload_json,created_at)
                       VALUES((SELECT floor+1 FROM reset_floor WHERE name='approvals'
                            AND NOT EXISTS(SELECT 1 FROM approvals)),?,?,?,?,?,?)""",
@@ -310,6 +364,18 @@ def propose(org: int, task: int, action: str, summary: str, payload: dict) -> in
         pack(payload),
         now(),
     )
+    supabase_sync.enqueue(
+        "approval",
+        {
+            "local_org_id": org,
+            "local_id": aid,
+            "action": action,
+            "summary": summary,
+            "payload": payload,
+            "status": "pending",
+        },
+    )
+    return aid
 
 
 def approvals(org: int) -> list[dict]:
@@ -369,6 +435,15 @@ def decide(org: int, aid: int, approve: bool) -> bool:
                 now(),
             ),
         )
+    supabase_sync.enqueue(
+        "approval_decision",
+        {
+            "local_org_id": org,
+            "local_id": aid,
+            "status": "approved" if approve else "rejected",
+            "decided_at": now(),
+        },
+    )
     return True
 
 
@@ -480,6 +555,32 @@ def save_settings(changes: dict):
         con.executemany(
             "INSERT OR REPLACE INTO settings VALUES(?,?)", [(k, pack(v)) for k, v in changes.items()]
         )
+
+
+def create_account(name: str, contact: str, password_hash: str, salt: str) -> dict:
+    with connection(True) as con:
+        aid = con.execute(
+            "INSERT INTO accounts(name,contact,password_hash,salt,created_at) VALUES(?,?,?,?,?)",
+            (name, contact, password_hash, salt, now()),
+        ).lastrowid
+    supabase_sync.enqueue(
+        "account",
+        {
+            "name": name,
+            "contact": contact,
+            "password_hash": password_hash,
+            "salt": salt,
+        },
+    )
+    return {"id": aid, "name": name, "contact": contact}
+
+
+def account_by_contact(contact: str) -> dict | None:
+    found = rows(
+        "SELECT id,name,contact,password_hash,salt FROM accounts WHERE contact=? LIMIT 1",
+        contact,
+    )
+    return found[0] if found else None
 
 
 def metrics(org: int) -> dict:

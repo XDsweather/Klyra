@@ -1,4 +1,4 @@
-# Run from setup_gpu_server.bat on the private Windows inference machine.
+# Run from scripts/setup_gpu_server.bat on the private Windows inference machine.
 param([switch]$FirewallOnly)
 $ErrorActionPreference = "Stop"
 $ollama = (Get-Command ollama.exe -ErrorAction Stop).Source

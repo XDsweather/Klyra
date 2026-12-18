@@ -7,7 +7,7 @@ Navoiy AI Challenge uchun FastAPI backend. Savdo, ombor, marketing, arxiv, hisob
 1. Yangi kompyuterga Python 3.11 va Ollama o‘rnating. Birinchi tayyorgarlikda Python paketlari va modellar uchun internet kerak. YOLO modellari repository ichida.
 2. `start.command` faylini ikki marta bosing yoki loyiha papkasida `./start.sh` ni ishga tushiring. Windows uchun `start.bat` bor.
 3. Standart manzil [localhost:8000/?live](http://localhost:8000/?live). Band bo‘lsa terminalda chiqqan manzil ochiladi. Taqdimot shu serverning [pitch](http://localhost:8000/pitch) yo‘lida. Dastur faqat shu kompyuterda tinglaydi.
-4. Demo paroli **Klyra2026**. Haqiqiy biznes uchun `backend/.env.example` dan `backend/.env` yarating va boshqa `DASHBOARD_PASSWORD` belgilang. `DEMO_MODE=false` dagi ishga tushirish parol talab qiladi.
+4. Demo paroli **klyra2026**. Haqiqiy biznes uchun `backend/.env.example` dan `backend/.env` yarating va boshqa `DASHBOARD_PASSWORD` belgilang. `DEMO_MODE=false` dagi ishga tushirish parol talab qiladi.
 5. Terminalni ochiq qoldiring. To‘xtatish uchun Ctrl+C bosing.
 
 Skript virtual muhit tayyorlaydi, talablar o‘zgarganda paketlarni o‘rnatadi, yetishmaydigan Ollama modellarini tortadi, boshlang‘ich bazani yaratadi va modelni oldindan yuklaydi. Mavjud Ollama xizmati qayta ishga tushirilmaydi.
@@ -31,7 +31,7 @@ Bu rejimda Telegram, bulutli generatsiya, RTSP va model yuklab olish o‘chadi. 
 | `PORT` | `8000` | Band bo‘lsa keyingi bo‘sh port tanlanadi |
 | `DEMO_MODE` | `true` | Video manbasi `data/demo_camera.mp4`. Fayl bo‘lmasa kamera o‘chadi |
 | `CAMERA_SOURCE` | `0` | Demo o‘chiq bo‘lsa veb-kamera, mahalliy video, RTSP yoki `off` |
-| `DASHBOARD_PASSWORD` | `Klyra2026` | Faqat demo uchun standart parol |
+| `DASHBOARD_PASSWORD` | `klyra2026` | Faqat demo uchun standart parol |
 | `TG_TOKEN`, `OWNER_CHAT_ID` | bo‘sh | Bot tokeni va egasining shaxsiy Telegram chat ID raqami |
 | `LLM_MODEL` | `qwen2.5:7b` | Lokal model. 14B va undan katta o‘lchamlarni ishlatmang |
 | `OLLAMA_URL` | `http://127.0.0.1:11434` | Mahalliy Ollama xizmati |
@@ -67,6 +67,23 @@ Veb-panel paroli egaga tegishli. Veb-chatda `/` bilan boshlangan buyruqlar egaga
 - `backend/runtime/klyra.sqlite` biznes bazasi, `backend/runtime/documents/` yuklangan fayllar, `backend/snapshots/` xiralashtirilgan suratlar. Maxfiy fayllarni Git’ga qo‘shmang.
 - YOLOv8n va PPE modeli Apple MPS’da ishlaydi. Xatoda CPU’ga o‘tadi. Har qoida uchun 30 soniyalik oraliq bor. Hudud poligoni va qoidalar `backend/config.py` da. Kamera hodisasi ombor qoldig‘ini kirim-chiqim jurnali bilan taqqoslaydi. Tafovutni egasi qayta tekshiradi. [Model manbalari](backend/models/README.md).
 
+## Loyiha strukturasi
+
+```text
+Klyra/
+├── start.bat / start.command / start.sh   # Asosiy ishga tushirish
+├── scripts/                               # Yordamchi skriptlar (offline, reset, GPU, Telegram)
+├── backend/                               # FastAPI backend, agentlar, modellar, testlar
+│   ├── agents/                            # Savdo, ombor, marketing, arxiv, hisobot, kamera
+│   ├── models/                            # Mahalliy YOLO modellari va ollama-lock.json
+│   ├── tools/                             # Yordamchi CLI va benchmark vositalari
+│   └── tests/                             # Avtomatlashtirilgan va smoke testlar
+├── static/                                # Boshqaruv paneli (dashboard)
+├── pitch/                                 # Taqdimot (offline tayyor)
+├── data/                                  # Demo Excel va arxiv DOCX fayllar
+└── docs/                                  # Texnik qaydlar, litsenziyalar va benchmarklar
+```
+
 ## Tekshirish
 
 ```sh
@@ -78,4 +95,4 @@ Veb-panel paroli egaga tegishli. Veb-chatda `/` bilan boshlangan buyruqlar egaga
 
 Birinchi buyruq internet va Telegram talab qilmaydi. Ikkinchisi haqiqiy Qwen tekshiruvini va embedding yozilishini talab qiladi. Oxirgi sinov Ultralytics bilan kelgan sinov kadridan vaqtinchalik video yaratadi. Barcha sinovlar alohida vaqtinchalik bazada bajariladi. Haqiqiy mijoz ma’lumotlari o‘zgarmaydi.
 
-Ulash jarayonidagi tafsilotlar va API kengaytmalari [NOTES_BACKEND.md](NOTES_BACKEND.md) faylida.
+Ulash jarayonidagi tafsilotlar va API kengaytmalari [docs/NOTES_BACKEND.md](docs/NOTES_BACKEND.md) faylida.

@@ -1,6 +1,7 @@
 """Klyra Business v0.0.1 HTTP contract. Run one worker on loopback."""
 
 import asyncio
+import hashlib
 import hmac
 import os
 import re
@@ -28,6 +29,7 @@ async def lifespan(app):
     app.state.manager = Manager()
     app.state.logins = security.Limiter()
     app.state.tokens = {}
+    app.state.session_users = {}
     eventbus.reset()
     services = [
         eventbus.dispatch(app.state.manager, bot),
@@ -79,7 +81,7 @@ async def authenticate(request: Request, call_next):
             "http://" + request.headers.get("host", ""),
         ):
             return JSONResponse({"ok": False}, 403)
-        if path != "/api/login":
+        if path not in ("/api/login", "/api/register", "/api/logout"):
             token = request.cookies.get("klyra_session", "")
             if app.state.tokens.get(token, 0) < time.monotonic():
                 return JSONResponse({"ok": False}, 401)
@@ -109,7 +111,70 @@ async def simulate(body: Simulation):
 
 
 class Login(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     password: str = Field(max_length=256)
+    contact: str = Field("", max_length=160)
+
+
+class Register(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    name: str = Field(min_length=2, max_length=80)
+    contact: str = Field(min_length=5, max_length=160)
+    password: str = Field(min_length=6, max_length=256)
+
+
+class BusinessSetup(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    name: str = Field(min_length=2, max_length=120)
+    type: str = Field(min_length=2, max_length=120)
+    tone: str = Field(min_length=2, max_length=120)
+    hours: str = Field(min_length=3, max_length=120)
+    template: Literal["clothes", "cafe", "factory", "warehouse"] = "clothes"
+
+
+STARTER_CATALOGS = {
+    "clothes": [
+        ("Qora kurtka", "Kurtka", 350000, 12, "S, M, L, XL · Qishki issiq"),
+        ("Oq futbolka", "Futbolka", 95000, 18, "M, L, XL · 100% paxta"),
+        ("Ko‘k jinsi", "Shim", 220000, 6, "30, 32, 34 · Klassik"),
+        ("Sport krossovka", "Oyoq kiyim", 480000, 5, "40–44 · Yengil taglik"),
+    ],
+    "cafe": [
+        ("Lag‘mon", "Issiq taom", 34000, 15, "Mol go‘shti va qo‘lbola xamir"),
+        ("Osh (palov)", "Issiq taom", 38000, 20, "To‘y oshi, qo‘shimcha tuxum bilan"),
+        ("Somsa", "Pishiriq", 12000, 25, "Tandirda pishirilgan go‘shtli"),
+        ("Kapuchino", "Ichimlik", 22000, 30, "250 ml · Arabica donlari"),
+    ],
+    "factory": [
+        ("Metall profil 40×40", "Prokat", 85000, 40, "6 metr · 2 mm devor qalinligi"),
+        ("Himoya kaskasi", "PPE", 65000, 15, "Sariq, sertifikatlangan"),
+        ("Signal jileti", "PPE", 35000, 22, "Nur qaytaruvchi chiziqli"),
+        ("Sanoat bo‘yog‘i (10L)", "Xomashyo", 290000, 8, "Zangga qarshi qoplama"),
+    ],
+    "warehouse": [
+        ("Karton quti (L)", "Qadoqlash", 14000, 120, "60×40×40 sm · 3 qavatli"),
+        ("Streych plyonka", "Qadoqlash", 78000, 24, "500 mm · 2 kg rulon"),
+        ("Skotch (48mm)", "Sarflovchi", 12000, 50, "Shaffof, 60 metr"),
+        ("Yorliq lentasi", "Sarflovchi", 26000, 10, "Termo-printer uchun"),
+    ],
+}
+
+
+def _hash_password(password: str, salt_hex: str | None = None) -> tuple[str, str]:
+    salt = bytes.fromhex(salt_hex) if salt_hex else secrets.token_bytes(16)
+    digest = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=2**14, r=8, p=1, dklen=32)
+    return digest.hex(), salt.hex()
+
+
+def _issue_session(response: Response, user: dict | None = None):
+    token = secrets.token_urlsafe(32)
+    stamp = time.monotonic()
+    app.state.tokens = {k: v for k, v in app.state.tokens.items() if v > stamp}
+    app.state.session_users = {k: v for k, v in app.state.session_users.items() if k in app.state.tokens}
+    app.state.tokens[token] = stamp + 28800
+    if user:
+        app.state.session_users[token] = user
+    response.set_cookie("klyra_session", token, httponly=True, samesite="strict", max_age=28800)
 
 
 class Choice(BaseModel):
@@ -145,18 +210,73 @@ class Settings(BaseModel):
     agent_models: dict[str, ModelChoice] | None = None
 
 
+@app.post("/api/register")
+async def register(body: Register, request: Request, response: Response):
+    client_host = request.client.host if request.client else "local"
+    if not app.state.logins.allow(client_host, 20):
+        return JSONResponse({"ok": False, "detail": "Juda ko‘p urinish. Bir daqiqadan so‘ng urining."}, 429)
+    contact = body.contact.lower().strip()
+    if db.account_by_contact(contact):
+        return JSONResponse({"ok": False, "detail": "Bu email yoki telefon allaqachon ro‘yxatdan o‘tgan."}, 409)
+    pw_hash, salt = _hash_password(body.password)
+    try:
+        acct = db.create_account(body.name.strip(), contact, pw_hash, salt)
+    except Exception:
+        return JSONResponse({"ok": False, "detail": "Hisob yaratib bo‘lmadi."}, 409)
+    user = {"name": acct["name"], "contact": acct["contact"]}
+    _issue_session(response, user)
+    return {"ok": True, "user": user, "needs_business": True}
+
+
 @app.post("/api/login")
 async def login(body: Login, request: Request, response: Response):
-    if not app.state.logins.allow(request.client.host, 20):
+    client_host = request.client.host if request.client else "local"
+    if not app.state.logins.allow(client_host, 20):
         return JSONResponse({"ok": False}, 429)
+    contact = body.contact.lower().strip()
+    if contact:
+        acct = db.account_by_contact(contact)
+        if not acct:
+            return JSONResponse({"ok": False}, 401)
+        candidate, _ = _hash_password(body.password, acct["salt"])
+        if not hmac.compare_digest(candidate, acct["password_hash"]):
+            return JSONResponse({"ok": False}, 401)
+        user = {"name": acct["name"], "contact": acct["contact"]}
+        _issue_session(response, user)
+        return {"ok": True, "user": user}
     if not cfg.PASSWORD or not hmac.compare_digest(body.password.encode(), cfg.PASSWORD.encode()):
         return JSONResponse({"ok": False}, 401)
-    token = secrets.token_urlsafe(32)
-    stamp = time.monotonic()
-    app.state.tokens = {k: v for k, v in app.state.tokens.items() if v > stamp}
-    app.state.tokens[token] = stamp + 28800
-    response.set_cookie("klyra_session", token, httponly=True, samesite="strict", max_age=28800)
+    _issue_session(response)
     return {"ok": True}
+
+
+@app.post("/api/logout")
+async def logout(request: Request, response: Response):
+    token = request.cookies.get("klyra_session", "")
+    app.state.tokens.pop(token, None)
+    app.state.session_users.pop(token, None)
+    response.delete_cookie("klyra_session")
+    return {"ok": True}
+
+
+@app.get("/api/me")
+async def me(request: Request):
+    token = request.cookies.get("klyra_session", "")
+    user = app.state.session_users.get(token)
+    if user:
+        return {"ok": True, "user": user, "is_demo": False}
+    return {"ok": True, "user": {"name": "Demo egasi", "contact": ""}, "is_demo": True}
+
+
+@app.post("/api/business/setup")
+async def setup_business(body: BusinessSetup):
+    from .seed import prompts
+
+    catalog = STARTER_CATALOGS[body.template]
+    rules = prompts(body.name, body.type, body.tone, body.hours)
+    org = db.create_business(body.name, body.type, body.tone, body.hours, catalog, rules)
+    db.log(org, "manager", "done", f"AI xodim tayyor · {body.name} · {len(catalog)} ta mahsulot")
+    return {"ok": True, "products_count": len(catalog), "agents": list(rules)}
 
 
 @app.get("/api/business")
@@ -281,6 +401,13 @@ async def health():
         lan_url=cfg.network.lan_url(cfg.LAN_IP, cfg.PORT),
         bot=eventbus.services["telegram"],
     )
+
+
+@app.get("/api/db/status")
+async def db_status():
+    from . import supabase_sync
+
+    return supabase_sync.status()
 
 
 @app.get("/snapshots/{filename}")

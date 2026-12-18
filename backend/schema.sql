@@ -46,3 +46,6 @@ INSERT INTO inventory_ledger(product_id,delta,reason,created_at)
  SELECT id,stock,'opening',datetime('now') FROM products p
  WHERE NOT EXISTS(SELECT 1 FROM inventory_ledger l WHERE l.product_id=p.id);
 CREATE TABLE IF NOT EXISTS reset_floor(name TEXT PRIMARY KEY,floor INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS accounts(
+ id INTEGER PRIMARY KEY, name TEXT NOT NULL, contact TEXT NOT NULL UNIQUE,
+ password_hash TEXT NOT NULL, salt TEXT NOT NULL, created_at TEXT NOT NULL);

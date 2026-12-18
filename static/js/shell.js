@@ -84,6 +84,7 @@
             </div>
             <span id="shell-mode-badge" class="mode-badge">...</span>
           </div>
+          <div id="shell-user-line" class="mono" style="font-size:0.75rem;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" hidden></div>
           <button type="button" id="shell-lock-btn" class="btn btn-sm btn-ghost">
             ${icon('lock', 15)}
             <span data-i18n="lock_session">${escapeHtml(t('lock_session'))}</span>
@@ -101,7 +102,13 @@
       });
 
       const lockBtn = document.getElementById('shell-lock-btn');
-      if (lockBtn) lockBtn.addEventListener('click', () => openLoginModal());
+      if (lockBtn) {
+        lockBtn.addEventListener('click', async () => {
+          try { await api.logout(); } catch (_) {}
+          sessionStorage.removeItem('klyra_unlocked');
+          location.replace(`./welcome.html${api.getModeQuery()}`);
+        });
+      }
     }
 
     if (topbar) {
@@ -311,13 +318,40 @@
     } catch (_) {}
   }
 
+  async function redirectToWelcome() {
+    const query = api.getModeQuery();
+    location.replace(`./welcome.html${query}`);
+  }
+
   async function boot(activePage) {
     renderChrome(activePage);
     applyI18n();
-    api.setUnauthorizedHandler(() => openLoginModal());
+    api.setUnauthorizedHandler(() => redirectToWelcome());
     await api.init();
     if (api.isMock() && !sessionStorage.getItem('klyra_unlocked')) {
-      openLoginModal();
+      redirectToWelcome();
+      return new Promise(() => {});
+    }
+    if (!api.isMock()) {
+      try {
+        const me = await api.me();
+        const userLine = document.getElementById('shell-user-line');
+        if (userLine && me && me.user && me.user.name) {
+          userLine.textContent = me.user.name;
+          userLine.hidden = false;
+        }
+      } catch (err) {
+        if (err && err.status === 401) {
+          return new Promise(() => {});
+        }
+      }
+    } else {
+      const me = await api.me().catch(() => null);
+      const userLine = document.getElementById('shell-user-line');
+      if (userLine && me && me.user && me.user.name) {
+        userLine.textContent = me.user.name;
+        userLine.hidden = false;
+      }
     }
     await refreshHeader();
     setInterval(refreshHeader, 10000);

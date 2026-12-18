@@ -91,17 +91,60 @@
       if (forceMock) return '?mock';
       return '';
     },
-    async login(password) {
+    async login(password, contact = '') {
       await ensureInit();
-      if (MOCK) return window.KlyraMock.login(password);
+      if (MOCK) return window.KlyraMock.login(password, contact);
+      const body = contact ? { password, contact } : { password };
       const res = await fetch('/api/login', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify(body),
       });
       if (!res.ok) return { ok: false };
       return res.json();
+    },
+    async register(name, contact, password) {
+      await ensureInit();
+      if (MOCK) return window.KlyraMock.register(name, contact, password);
+      const res = await fetch('/api/register', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, contact, password }),
+      });
+      const data = await res.json().catch(() => ({ ok: false }));
+      if (!res.ok) {
+        let msg = data.detail || `HTTP ${res.status}`;
+        if (res.status === 405 || res.status === 404) {
+          msg = "Server eski versiyada ishlayapti — iltimos serverni qayta ishga tushiring.";
+        }
+        return { ok: false, detail: msg, status: res.status };
+      }
+      return data;
+    },
+    async logout() {
+      await ensureInit();
+      if (MOCK) return window.KlyraMock.logout();
+      const res = await fetch('/api/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+      });
+      return res.json().catch(() => ({ ok: true }));
+    },
+    async me() {
+      await ensureInit();
+      if (MOCK) return window.KlyraMock.me();
+      return request('/api/me');
+    },
+    async setupBusiness(payload) {
+      await ensureInit();
+      if (MOCK) return window.KlyraMock.setupBusiness(payload);
+      return request('/api/business/setup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
     },
     async getBusiness() {
       await ensureInit();

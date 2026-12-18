@@ -276,12 +276,94 @@
       state = defaultState();
       persist();
     },
-    async login(password) {
+    async login(password, contact) {
       const p = String(password || '').trim();
+      const c = String(contact || '').trim().toLowerCase();
+      if (c) {
+        const list = Array.isArray(state.accounts) ? state.accounts : [];
+        const acct = list.find((a) => a.contact === c && a.password === p);
+        if (!acct) return { ok: false };
+        state.authed = true;
+        state.currentUser = { name: acct.name, contact: acct.contact };
+        persist();
+        return { ok: true, user: state.currentUser };
+      }
       if (!p || p !== 'klyra2026') return { ok: false };
       state.authed = true;
+      state.currentUser = { name: 'Demo egasi', contact: '' };
       persist();
       return { ok: true };
+    },
+    async register(name, contact, password) {
+      const n = String(name || '').trim();
+      const c = String(contact || '').trim().toLowerCase();
+      const p = String(password || '').trim();
+      if (n.length < 2 || c.length < 5 || p.length < 6) {
+        return { ok: false, detail: "Barcha maydonlarni to'g'ri to'ldiring (parol kamida 6 belgi)." };
+      }
+      state.accounts = Array.isArray(state.accounts) ? state.accounts : [];
+      if (state.accounts.some((a) => a.contact === c)) {
+        return { ok: false, detail: "Bu email yoki telefon allaqachon ro'yxatdan o'tgan." };
+      }
+      const acct = { name: n, contact: c, password: p };
+      state.accounts.push(acct);
+      state.authed = true;
+      state.currentUser = { name: n, contact: c };
+      persist();
+      return { ok: true, user: state.currentUser, needs_business: true };
+    },
+    async logout() {
+      state.authed = false;
+      state.currentUser = null;
+      persist();
+      return { ok: true };
+    },
+    async me() {
+      return {
+        ok: true,
+        user: state.currentUser || { name: 'Demo egasi', contact: '' },
+        is_demo: !state.currentUser || !state.currentUser.contact,
+      };
+    },
+    async setupBusiness(payload) {
+      const name = String(payload.name || '').trim() || "Mening biznesim";
+      const type = String(payload.type || "Kiyim do'koni").trim();
+      const tone = String(payload.tone || "Do'stona va tezkor").trim();
+      const hours = String(payload.hours || '09:00–20:00').trim();
+      const template = String(payload.template || 'clothes');
+      state.business = {
+        id: (state.business.id || 1) + 1,
+        name,
+        type,
+        tone,
+        hours,
+        language: 'uz',
+      };
+      state.catalogMode = template === 'cafe' ? 'cafe' : 'clothes';
+      state.orders = [];
+      state.approvals = [];
+      state.alerts = [];
+      state.stats = {
+        orders_today: 0,
+        revenue_today: 0,
+        alerts_today: 0,
+        verified_pct: 100,
+        injections_blocked: 0,
+        hours_saved: 0,
+      };
+      state.feed = [];
+      pushFeedItem({
+        from_agent: 'manager',
+        to_agent: 'sales',
+        text: `AI xodim tayyor · ${name} (${type})`,
+        status: 'done',
+      });
+      persist();
+      return {
+        ok: true,
+        products_count: 4,
+        agents: ['manager', 'sales', 'marketing', 'vision', 'warehouse', 'archive', 'reporter', 'guard'],
+      };
     },
     async getBusiness() {
       return { ...state.business };

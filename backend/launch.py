@@ -63,7 +63,7 @@ def install(prepare=False):
             else:
                 print("Vision package unavailable. Starting the core API only.")
             return
-    raise SystemExit("Run prepare_offline.command or prepare_offline.bat once while connected.")
+    raise SystemExit("Run scripts/prepare_offline.command or scripts/prepare_offline.bat once while connected.")
 
 
 def ollama_running(url):

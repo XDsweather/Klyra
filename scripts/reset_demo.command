@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -eu
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 export PATH="/Library/Frameworks/Python.framework/Versions/3.11/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 if [ ! -x .venv/bin/python ]; then
     if ! command -v python3.11 >/dev/null 2>&1; then
@@ -9,4 +9,4 @@ if [ ! -x .venv/bin/python ]; then
     fi
     python3.11 -m venv .venv
 fi
-exec .venv/bin/python -m backend.tools.stage prepare_offline "$@"
+exec .venv/bin/python -m backend.tools.stage reset_demo "$@"

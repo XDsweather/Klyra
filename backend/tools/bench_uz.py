@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from backend import config as cfg
 from backend import db, security
 
-REPORT = cfg.BASE / "bench_results.md"
+REPORT = cfg.ROOT / "docs" / "bench_results.md"
 PROMPTS = (
     ("Katalog", "Qora kurtka bormi? Narxi, o‘lchamlari va qoldig‘ini ayting."),
     ("Buyurtma", "Ikki dona qora kurtka olaman. Jami qancha? Buyurtma uchun yana nima kerak?"),

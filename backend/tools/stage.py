@@ -2,18 +2,10 @@
 
 import asyncio
 import sys
-from pathlib import Path
 
 
 def main():
-    task, *args = sys.argv[1:]
-    if task == "merge_frontend":
-        from .merge_frontend import input_path, merge
-
-        path = args[0] if args else input("Drop the frontend folder or .zip here and press Enter: ")
-        merge(input_path(path), Path(__file__).resolve().parents[2])
-        print("Verified static/index.html, pitch/index.html and data/. Restart Klyra.")
-        return
+    task = sys.argv[1]
     from ..launch import install
 
     install(prepare=task in ("prepare_offline", "setup_gpu_server"))

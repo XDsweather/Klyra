@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Klyra Business — Boshlash</title>
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/welcome.css" />
+</head>
+<body class="welcome-body">
+  <header class="w-topbar">
+    <a class="w-brand" href="./welcome.html" id="w-brand-link">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M5 4v16M5 12l8-8M9.5 11.5L18 20" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-name" translate="no">Klyra Business</div>
+        <div class="brand-sub">AI Xodim</div>
+      </div>
+    </a>
+
+    <nav class="w-nav" aria-label="Yuqori menyu">
+      <span id="w-mode-badge" class="mode-badge">...</span>
+      <a class="btn btn-sm btn-ghost" href="/pitch" id="w-pitch-link" target="_blank" rel="noopener">
+        <svg class="ic" width="15" height="15" aria-hidden="true"><use href="vendor/icons.svg#presentation"/></svg>
+        <span>Taqdimot</span>
+      </a>
+      <button type="button" class="btn btn-sm" id="w-top-login-btn">
+        <svg class="ic" width="15" height="15" aria-hidden="true"><use href="vendor/icons.svg#user"/></svg>
+        <span>Kirish</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="w-main">
+    <!-- Step Progress (visible on auth & business steps) -->
+    <div id="w-stepper" class="w-stepper" aria-label="Bosqichlar" hidden>
+      <button type="button" class="w-step" data-go-step="start">
+        <span class="w-step-num">01</span>
+        <span>Boshlash</span>
+      </button>
+      <span class="w-step-line" aria-hidden="true"></span>
+      <div class="w-step" data-step-ind="auth">
+        <span class="w-step-num">02</span>
+        <span>Hisob</span>
+      </div>
+      <span class="w-step-line" aria-hidden="true"></span>
+      <div class="w-step" data-step-ind="business">
+        <span class="w-step-num">03</span>
+        <span>Biznesingiz</span>
+      </div>
+      <span class="w-step-line" aria-hidden="true"></span>
+      <div class="w-step" data-step-ind="done">
+        <span class="w-step-num">04</span>
+        <span>Dashboard</span>
+      </div>
+    </div>
+
+    <!-- STEP 1: GET STARTED -->
+    <section id="step-start" class="w-stage w-stage-start">
+      <div class="w-split">
+        <div class="w-split-left">
+          <h1 class="w-title">Biznesingiz uchun<br />AI xodim.</h1>
+          <p class="w-tagline">Sotadi, kuzatadi va o‘zini tekshiradi — lokal va xavfsiz.</p>
+
+          <div class="w-cta-row">
+            <button type="button" id="w-start-btn" class="btn btn-primary w-cta-primary">
+              <span>Boshlash</span>
+              <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#arrow-right"/></svg>
+            </button>
+            <button type="button" id="w-login-btn" class="w-text-cta">
+              Kirish
+            </button>
+          </div>
+
+          <div class="w-steps-line" aria-label="Bosqichlar">
+            <span><em>01</em> Hisob</span>
+            <i aria-hidden="true"></i>
+            <span><em>02</em> Biznes</span>
+            <i aria-hidden="true"></i>
+            <span><em>03</em> Dashboard</span>
+          </div>
+        </div>
+
+        <div class="w-split-right" aria-label="Klyra agentlar tizimi">
+          <div class="w-mono-panel">
+            <div class="w-mp-head">
+              <span class="w-mp-kicker">MENEJER · 06 AGENT</span>
+              <span class="w-mp-status">LOKAL</span>
+            </div>
+
+            <div class="w-mp-grid">
+              <div class="w-mp-cell">
+                <div class="w-mp-top">
+                  <span class="w-mp-num">01</span>
+                  <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#message-circle"/></svg>
+                </div>
+                <strong>Sotuvchi</strong>
+                <span>Savdo va buyurtma</span>
+              </div>
+              <div class="w-mp-cell">
+                <div class="w-mp-top">
+                  <span class="w-mp-num">02</span>
+                  <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#cctv"/></svg>
+                </div>
+                <strong>Kamera</strong>
+                <span>PPE va zona nazorati</span>
+              </div>
+              <div class="w-mp-cell">
+                <div class="w-mp-top">
+                  <span class="w-mp-num">03</span>
+                  <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#library"/></svg>
+                </div>
+                <strong>Arxiv</strong>
+                <span>Manbali RAG qidiruv</span>
+              </div>
+              <div class="w-mp-cell">
+                <div class="w-mp-top">
+                  <span class="w-mp-num">04</span>
+                  <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#package"/></svg>
+                </div>
+                <strong>Ombor</strong>
+                <span>Qoldiq va audit</span>
+              </div>
+              <div class="w-mp-cell">
+                <div class="w-mp-top">
+                  <span class="w-mp-num">05</span>
+                  <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#megaphone"/></svg>
+                </div>
+                <strong>Marketing</strong>
+                <span>UZ / RU post loyiha</span>
+              </div>
+              <div class="w-mp-cell">
+                <div class="w-mp-top">
+                  <span class="w-mp-num">06</span>
+                  <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#bar-chart-3"/></svg>
+                </div>
+                <strong>Hisobot</strong>
+                <span>Kunlik tahlil</span>
+              </div>
+            </div>
+
+            <div class="w-mp-foot">
+              <svg class="ic" width="14" height="14" aria-hidden="true"><use href="vendor/icons.svg#shield"/></svg>
+              <span>Tekshiruv: Kod + LLM</span>
+              <span class="w-mp-dot" aria-hidden="true">·</span>
+              <span>Offline ishlaydi</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: AUTH (REGISTER / LOGIN) -->
+    <section id="step-auth" class="w-stage" hidden>
+      <div class="w-card-wrap">
+        <div class="w-card">
+          <div class="w-tabs" role="tablist" aria-label="Kirish yoki ro‘yxatdan o‘tish">
+            <button type="button" class="w-tab is-active" role="tab" id="tab-register" aria-selected="true">Ro‘yxatdan o‘tish</button>
+            <button type="button" class="w-tab" role="tab" id="tab-login" aria-selected="false">Kirish</button>
+          </div>
+
+          <!-- Register Form -->
+          <form id="w-register-form" class="w-form">
+            <div class="w-form-head">
+              <h2>Yangi hisob yaratish</h2>
+              <p>Ro‘yxatdan o‘tganingizdan so‘ng biznesingizni qo‘shish bosqichiga o‘tasiz.</p>
+            </div>
+            <div class="form-field">
+              <label class="form-label" for="reg-name">Ismingiz</label>
+              <input id="reg-name" name="name" type="text" class="form-input" autocomplete="name" placeholder="Masalan: Azizbek Karimov" required minlength="2" maxlength="80" />
+            </div>
+            <div class="form-field">
+              <label class="form-label" for="reg-contact">Email yoki telefon raqam</label>
+              <input id="reg-contact" name="contact" type="text" class="form-input" autocomplete="username" placeholder="aziz@dokon.uz yoki +998 90 123 45 67" required minlength="5" maxlength="160" />
+            </div>
+            <div class="form-field">
+              <label class="form-label" for="reg-password">Parol</label>
+              <div class="w-pw-wrap">
+                <input id="reg-password" name="password" type="password" class="form-input" autocomplete="new-password" placeholder="Kamida 6 ta belgi" required minlength="6" maxlength="256" />
+                <button type="button" class="w-pw-toggle" data-target="reg-password" aria-label="Parolni ko‘rsatish">
+                  <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#eye"/></svg>
+                </button>
+              </div>
+            </div>
+            <div id="reg-err" class="w-err" hidden></div>
+            <button type="submit" id="reg-submit-btn" class="btn btn-primary w-submit">
+              <span>Ro‘yxatdan o‘tish va biznes qo‘shish</span>
+              <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#arrow-right"/></svg>
+            </button>
+          </form>
+
+          <!-- Login Form -->
+          <form id="w-login-form" class="w-form" hidden>
+            <div class="w-form-head">
+              <h2>Hisobingizga kirish</h2>
+              <p>O‘z hisobingiz bilan kiring yoki demo paroldan foydalaning.</p>
+            </div>
+            <div class="form-field">
+              <label class="form-label" for="log-contact">Email yoki telefon <span class="w-optional">(demo uchun ixtiyoriy)</span></label>
+              <input id="log-contact" name="contact" type="text" class="form-input" autocomplete="username" placeholder="aziz@dokon.uz yoki bo‘sh qoldiring" maxlength="160" />
+            </div>
+            <div class="form-field">
+              <label class="form-label" for="log-password">Parol</label>
+              <div class="w-pw-wrap">
+                <input id="log-password" name="password" type="password" class="form-input" autocomplete="current-password" placeholder="Parolni kiriting" required maxlength="256" />
+                <button type="button" class="w-pw-toggle" data-target="log-password" aria-label="Parolni ko‘rsatish">
+                  <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#eye"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="w-demo-hint">
+              <div>
+                <svg class="ic" width="14" height="14" aria-hidden="true"><use href="vendor/icons.svg#info"/></svg>
+                <span>Tez sinov (demo) paroli: <strong class="mono">klyra2026</strong></span>
+              </div>
+              <button type="button" id="w-fill-demo-btn" class="btn btn-sm btn-ghost">To‘ldirish</button>
+            </div>
+            <label class="w-check-row">
+              <input type="checkbox" id="log-add-biz" />
+              <span>Kirishdan so‘ng yangi biznes qo‘shish oynasini ochish</span>
+            </label>
+            <div id="log-err" class="w-err" hidden></div>
+            <button type="submit" id="log-submit-btn" class="btn btn-primary w-submit">
+              <span>Kirish</span>
+              <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#arrow-right"/></svg>
+            </button>
+          </form>
+        </div>
+        <button type="button" class="w-back-link" data-go-step="start">
+          <svg class="ic" width="14" height="14" aria-hidden="true"><use href="vendor/icons.svg#arrow-left"/></svg>
+          <span>Bosh sahifaga qaytish</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- STEP 3: BUSINESS SETUP -->
+    <section id="step-business" class="w-stage" hidden>
+      <div class="w-card-wrap is-wide">
+        <div class="w-card">
+          <div class="w-form-head">
+            <div id="w-welcome-user" class="w-user-pill" hidden></div>
+            <h2>Biznesingizni qo‘shing</h2>
+            <p>AI xodim sizning biznes nomingiz, sohangiz va katalogingiz asosida bir necha soniyada sozlanadi.</p>
+          </div>
+
+          <form id="w-biz-form" class="w-form">
+            <div class="w-form-row">
+              <div class="form-field">
+                <label class="form-label" for="biz-name">Biznes nomi</label>
+                <input id="biz-name" name="name" type="text" class="form-input" autocomplete="off" placeholder="Masalan: Navoiy Style yoki Baraka Kafe" required minlength="2" maxlength="120" />
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="biz-hours">Ish vaqti</label>
+                <input id="biz-hours" name="hours" type="text" class="form-input" autocomplete="off" value="09:00-20:00" placeholder="09:00-20:00" required maxlength="120" />
+              </div>
+            </div>
+
+            <div class="form-field">
+              <span class="form-label">Biznes sohasi</span>
+              <div class="w-type-grid" role="radiogroup" aria-label="Biznes sohasi">
+                <button type="button" class="w-type-card is-selected" data-template="clothes" data-type="Kiyim do‘koni">
+                  <svg class="ic" width="18" height="18" aria-hidden="true"><use href="vendor/icons.svg#shopping-bag"/></svg>
+                  <strong>Kiyim do‘koni</strong>
+                  <span>Razmer, narx, buyurtma</span>
+                </button>
+                <button type="button" class="w-type-card" data-template="cafe" data-type="Kafe / Restoran">
+                  <svg class="ic" width="18" height="18" aria-hidden="true"><use href="vendor/icons.svg#store"/></svg>
+                  <strong>Kafe / Restoran</strong>
+                  <span>Menyu va tezkor buyurtma</span>
+                </button>
+                <button type="button" class="w-type-card" data-template="factory" data-type="Ishlab chiqarish">
+                  <svg class="ic" width="18" height="18" aria-hidden="true"><use href="vendor/icons.svg#factory"/></svg>
+                  <strong>Ishlab chiqarish</strong>
+                  <span>Xavfsizlik, PPE va arxiv</span>
+                </button>
+                <button type="button" class="w-type-card" data-template="warehouse" data-type="Savdo / Ombor">
+                  <svg class="ic" width="18" height="18" aria-hidden="true"><use href="vendor/icons.svg#package"/></svg>
+                  <strong>Savdo / Ombor</strong>
+                  <span>Kirim-chiqim va zaxira</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="biz-tone">Muloqot uslubi</label>
+              <select id="biz-tone" name="tone" class="form-select">
+                <option value="Do‘stona va tezkor">Do‘stona va tezkor</option>
+                <option value="Rasmiy va aniq">Rasmiy va aniq</option>
+                <option value="Faol sotuv uslubi">Faol sotuv uslubi</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <span class="form-label">Mahsulotlar katalogi</span>
+              <div class="w-source-toggle" role="group" aria-label="Katalog manbasi">
+                <button type="button" class="w-source-btn is-active" data-source="template">
+                  <svg class="ic" width="15" height="15" aria-hidden="true"><use href="vendor/icons.svg#check-circle"/></svg>
+                  <span>Tayyor namunadan boshlash</span>
+                </button>
+                <button type="button" class="w-source-btn" data-source="xlsx">
+                  <svg class="ic" width="15" height="15" aria-hidden="true"><use href="vendor/icons.svg#upload"/></svg>
+                  <span>O‘z Excel (.xlsx) faylim</span>
+                </button>
+              </div>
+              <div id="w-template-note" class="w-template-note">
+                Tanlangan soha uchun 4 ta tayyor mahsulot/xizmat avtomatik yuklanadi. Keyin dashboard ichida o‘z Excel faylingizni yuklashingiz mumkin.
+              </div>
+              <div id="w-xlsx-wrap" class="w-dropzone-wrap" hidden>
+                <div id="w-xlsx-dropzone" class="dropzone">
+                  <input id="w-xlsx-input" type="file" accept=".xlsx" aria-label="Excel katalog faylini tanlash" />
+                  <svg class="ic" width="26" height="26" aria-hidden="true"><use href="vendor/icons.svg#upload"/></svg>
+                  <div style="font-weight:700;margin-top:8px;">Excel (.xlsx) faylni shu yerga tashlang yoki tanlang</div>
+                  <div style="color:var(--text-muted);font-size:var(--text-sm);margin-top:4px;">Ustunlar: name | category | price | stock | description</div>
+                  <div id="w-xlsx-badge" class="badge badge-accent" style="margin-top:12px;" hidden></div>
+                </div>
+              </div>
+            </div>
+
+            <div id="biz-err" class="w-err" hidden></div>
+            <div class="w-biz-actions">
+              <button type="submit" id="biz-submit-btn" class="btn btn-primary w-submit">
+                <span>Biznesni ulash va Dashboardni ochish</span>
+                <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#arrow-right"/></svg>
+              </button>
+              <button type="button" id="w-skip-to-dash" class="btn btn-ghost">
+                Hozircha o‘tkazib yuborish
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 4: SUCCESS -->
+    <section id="step-done" class="w-stage" hidden>
+      <div class="w-card-wrap">
+        <div class="w-card w-done-card">
+          <div class="w-done-icon" aria-hidden="true">
+            <svg class="ic" width="28" height="28"><use href="vendor/icons.svg#check-circle"/></svg>
+          </div>
+          <h2 id="w-done-title">Biznesingiz tayyor!</h2>
+          <p id="w-done-desc">Barcha AI agentlar faollashtirildi. Boshqaruv paneli ochilmoqda…</p>
+          <a id="w-go-dashboard" href="./index.html" class="btn btn-primary w-submit">
+            <span>Dashboardni ochish</span>
+            <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#arrow-right"/></svg>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./js/icons.js"></script>
+  <script src="./js/i18n.js"></script>
+  <script src="./js/mock-data.js"></script>
+  <script src="./js/api.js"></script>
+  <script src="./js/welcome.js"></script>
+</body>
+</html>

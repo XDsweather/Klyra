@@ -1,6 +1,6 @@
 # Klyra Business v0.0.1 · Uchinchi tomon komponentlari
 
-Ushbu ro‘yxat backend, ishga tushirish skriptlari va model sinovlarini qamrab oladi. Python paketlari uchun [asosiy talablar](backend/core-requirements.txt), [kamera talablari](backend/vision-requirements.txt) va [versiya cheklovlari](backend/constraints.txt) ishlatiladi. Python kutubxonalarining manba kodidan parchalar ko‘chirilmadi. Loyiha bilan ikkita kamera vazni tarqatiladi. Ollama modellari oldindan o‘rnatiladi.
+Ushbu ro‘yxat backend, ishga tushirish skriptlari va model sinovlarini qamrab oladi. Python paketlari uchun [asosiy talablar](../backend/core-requirements.txt), [kamera talablari](../backend/vision-requirements.txt) va [versiya cheklovlari](../backend/constraints.txt) ishlatiladi. Python kutubxonalarining manba kodidan parchalar ko‘chirilmadi. Loyiha bilan ikkita kamera vazni tarqatiladi. Ollama modellari oldindan o‘rnatiladi.
 
 ## Tijoriy tarqatishdan oldin
 
@@ -10,7 +10,7 @@ Yopiq kodli tijoriy **Klyra Box** uchun Ultralytics Enterprise litsenziyasini ol
 
 ## Model va xizmatlar
 
-[Ollama manifestlarining SHA-256 qiymatlari](backend/models/ollama-lock.json) sinovdan o‘tgan teglarni aniqlaydi. Tayyorgarlik skripti ro‘yxatdagi modellar xeshini tekshiradi. [Kamera moduli](backend/camera_worker.py) ikkala `.pt` faylini ochishdan avval SHA-256 qiymatini tekshiradi. Quyidagi qisqa identifikatorlar to‘liq xeshlarning dastlabki 12 belgisidir.
+[Ollama manifestlarining SHA-256 qiymatlari](../backend/models/ollama-lock.json) sinovdan o‘tgan teglarni aniqlaydi. Tayyorgarlik skripti ro‘yxatdagi modellar xeshini tekshiradi. [Kamera moduli](../backend/camera_worker.py) ikkala `.pt` faylini ochishdan avval SHA-256 qiymatini tekshiradi. Quyidagi qisqa identifikatorlar to‘liq xeshlarning dastlabki 12 belgisidir.
 
 | Komponent va manba | Versiya yoki reviziya | Litsenziya | Vazifasi |
 |---|---|---|---|

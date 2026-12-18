@@ -76,7 +76,7 @@ def setup():
     ip = os.getenv("KLYRA_PC_IP") or network.local_ip()
     if not ip:
         raise RuntimeError("Connect to a private LAN and run setup again")
-    print(f"Selected {best}. PC address {ip}. Copy to Mac backend/.env or run set_gpu_host.command")
+    print(f"Selected {best}. PC address {ip}. Copy to Mac backend/.env or run scripts/set_gpu_host.command")
     print(f"OLLAMA_URL=http://{ip}:11434\nLLM_MODEL={best}\nMAX_MODEL_B={cfg.MAX_MODEL_B}")
     print("OLLAMA_FALLBACK_URL=http://127.0.0.1:11434\nLLM_FALLBACK_MODEL=qwen2.5:7b")
     import torch
