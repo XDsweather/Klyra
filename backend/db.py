@@ -678,6 +678,38 @@ def account_by_contact(contact: str) -> dict | None:
     return found[0] if found else None
 
 
+def save_session(token: str, expires_at: float, user: dict | None = None):
+    import time
+
+    with connection(True) as con:
+        con.execute("DELETE FROM sessions WHERE expires_at<?", (time.time(),))
+        con.execute(
+            "INSERT OR REPLACE INTO sessions(token,expires_at,user_json) VALUES(?,?,?)",
+            (token, expires_at, pack(user) if user else None),
+        )
+
+
+def get_session(token: str) -> dict | None:
+    import time
+
+    if not token:
+        return None
+    found = rows(
+        "SELECT expires_at,user_json FROM sessions WHERE token=? LIMIT 1",
+        token,
+    )
+    if not found or found[0]["expires_at"] < time.time():
+        return None
+    raw_user = found[0]["user_json"]
+    return {"user": json.loads(raw_user) if raw_user else None}
+
+
+def delete_session(token: str):
+    if not token:
+        return
+    execute("DELETE FROM sessions WHERE token=?", token)
+
+
 def metrics(org: int) -> dict:
     daily = stats(org)
     grouped = rows(

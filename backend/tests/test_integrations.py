@@ -200,7 +200,8 @@ class Integrations(unittest.TestCase):
             self.assertNotIn(key, r.text)
             self.assertTrue(r.json()["key_set"] and r.json()["cloud_active"])
             self.assertNotIn(key, str(db.setting("llm")))
-            self.assertEqual(cfg.ENV.stat().st_mode & 0o777, 0o600)
+            if os.name != "nt":
+                self.assertEqual(cfg.ENV.stat().st_mode & 0o777, 0o600)
             with (
                 patch("backend.llm._cloud", AsyncMock(side_effect=ValueError("unavailable"))),
                 patch("backend.llm._local", AsyncMock(return_value="{ok:true}")),

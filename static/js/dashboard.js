@@ -502,15 +502,15 @@
     setupTableTabs();
 
     document.getElementById('qa-chat-btn')?.addEventListener('click', () => {
-      window.KlyraChatWidget.open();
+      window.KlyraChatWidget.open('customer');
     });
     document.getElementById('qa-report-btn')?.addEventListener('click', () => {
-      window.KlyraChatWidget.openAndSend('/report');
+      window.KlyraChatWidget.openAndSend('/report', 'owner');
     });
     document.getElementById('qa-post-btn')?.addEventListener('click', () => {
       const first = cachedProducts.find((p) => Number(p.stock) > 0) || cachedProducts[0];
       const cmd = first ? `/post ${first.name}` : '/post';
-      window.KlyraChatWidget.openAndSend(cmd);
+      window.KlyraChatWidget.openAndSend(cmd, 'owner');
     });
 
     document.querySelectorAll('.filter-chip').forEach((chip) => {

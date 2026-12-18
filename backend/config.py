@@ -123,9 +123,32 @@ def save_key(provider: str, value: str):
     write_env(name, value)
 
 
+def restrict_env_windows(path: Path):
+    """Restrict .env ACL on Windows to the current user account with full control."""
+    if os.name != "nt":
+        return
+    user = os.getenv("USERNAME")
+    domain = os.getenv("USERDOMAIN")
+    target = f"{domain}\\{user}" if domain and user else user
+    if not target:
+        return
+    import subprocess
+
+    try:
+        proc = subprocess.Popen(
+            ["icacls", str(path), "/inheritance:r", "/grant:r", f"{target}:(F)"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        proc.wait(timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
 def write_env(name, value):
     ENV.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     ENV.touch(mode=0o600, exist_ok=True)
     set_key(str(ENV), name, value)
     ENV.chmod(0o600)
+    restrict_env_windows(ENV)
     os.environ[name] = value

@@ -225,6 +225,47 @@
       if (MOCK) return { db_mode: 'sqlite', supabase_enabled: false };
       return request('/api/db/status');
     },
+    async getIntegrations() {
+      await ensureInit();
+      if (MOCK) return window.KlyraMock.getIntegrations();
+      return request('/api/integrations');
+    },
+    async testOllama(url) {
+      await ensureInit();
+      if (MOCK) return { ok: false, url, models: [] };
+      return request('/api/integrations/ollama/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+      });
+    },
+    async saveOllama(url, model = '') {
+      await ensureInit();
+      if (MOCK) return { ok: true, url, online: false, models: [] };
+      return request('/api/integrations/ollama', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, model }),
+      });
+    },
+    async saveSupabase(url, service_key = '') {
+      await ensureInit();
+      if (MOCK) return { ok: true, db_mode: 'sqlite', supabase_enabled: false };
+      return request('/api/integrations/supabase', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, service_key }),
+      });
+    },
+    async saveTelegram(token = '', owner_chat_id = 0) {
+      await ensureInit();
+      if (MOCK) return { ok: true, token_set: Boolean(token), owner_chat_id };
+      return request('/api/integrations/telegram', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, owner_chat_id }),
+      });
+    },
     async getApprovals() {
       await ensureInit();
       if (MOCK) return window.KlyraMock.getApprovals();
@@ -239,13 +280,14 @@
         body: JSON.stringify({ decision }),
       });
     },
-    async chat(sessionId, text) {
+    async chat(sessionId, text, mode = null) {
       await ensureInit();
-      if (MOCK) return window.KlyraMock.chat(sessionId, text);
+      if (MOCK) return window.KlyraMock.chat(sessionId, text, mode);
+      const body = mode ? { session_id: sessionId, text, mode } : { session_id: sessionId, text };
       return request('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: sessionId, text }),
+        body: JSON.stringify(body),
       });
     },
     async onboard(formData) {

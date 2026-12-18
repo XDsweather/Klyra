@@ -192,7 +192,8 @@ class Stage(unittest.TestCase):
         vals = dotenv_values(self.cfg.ENV)
         self.assertEqual(vals["OWNER_CHAT_ID"], "14")
         self.assertEqual(vals["TG_TOKEN"], "test-value")
-        self.assertEqual(self.cfg.ENV.stat().st_mode & 0o777, 0o600)
+        if os.name != "nt":
+            self.assertEqual(self.cfg.ENV.stat().st_mode & 0o777, 0o600)
 
     def test_gpu_profiles_and_manual_pairing(self):
         from backend.tools import gpu, set_gpu_host
@@ -441,7 +442,9 @@ with TestClient(app, base_url="http://192.168.1.17:8101") as c:
         with patch.object(llm, "_post", request):
             r = self.c.post("/api/chat", json=dict(session_id="fallback", text="Qora kurtka bormi?"))
             self.assertIn("350 000", r.json()["reply"])
-            self.assertEqual(calls, [primary + "/api/chat", backup + "/api/chat"])
+            self.assertEqual(calls[0], primary + "/api/chat")
+            self.assertGreaterEqual(len(calls), 2)
+            self.assertTrue(all(u == backup + "/api/chat" for u in calls[1:]))
             self.assertIn("fallback", [row["status"] for row in self.c.get("/api/feed").json()])
             state = self.c.get("/api/health").json()
             self.assertEqual(

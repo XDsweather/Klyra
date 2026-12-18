@@ -18,7 +18,14 @@ _loaded = {}
 _backoff = {}
 _cloud_ok = None
 _trace = ContextVar("llm_fallback", default="")
-REMOTE_TIMEOUT = 3.0
+def _remote_timeout() -> float:
+    try:
+        return max(1.0, min(15.0, float(os.getenv("REMOTE_LLM_TIMEOUT", "3.0"))))
+    except ValueError:
+        return 3.0
+
+
+REMOTE_TIMEOUT = _remote_timeout()
 _failed = set()
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
@@ -229,7 +236,7 @@ async def _local(model, messages, schema, warm=False, limit=260):
         timeout = (
             REMOTE_TIMEOUT
             if cfg.has_remote() and index == 0
-            else (40 if warm else (5 if limit == 80 else 13))
+            else (40 if warm else (12 if limit == 80 else 16))
         )
         try:
             return await asyncio.wait_for(

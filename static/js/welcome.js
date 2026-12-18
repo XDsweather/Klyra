@@ -162,6 +162,28 @@
       switchAuthTab('login');
       showStep('auth');
     });
+    const oneClickBtn = document.getElementById('w-oneclick-demo-btn');
+    if (oneClickBtn) {
+      oneClickBtn.addEventListener('click', async () => {
+        oneClickBtn.disabled = true;
+        try {
+          const res = await api.login('klyra2026');
+          if (res && res.ok) {
+            sessionStorage.setItem('klyra_unlocked', '1');
+            location.href = dashboardHref();
+          } else {
+            switchAuthTab('login');
+            showStep('auth');
+            showErr('log-err', 'Demo parol o‘zgartirilgan — o‘z parolingizni kiriting.');
+          }
+        } catch (_) {
+          switchAuthTab('login');
+          showStep('auth');
+        } finally {
+          oneClickBtn.disabled = false;
+        }
+      });
+    }
     document.getElementById('w-top-login-btn').addEventListener('click', () => {
       switchAuthTab('login');
       showStep('auth');
@@ -295,12 +317,14 @@
           }
           res = await api.onboard(fd);
         } else {
+          const seedDemo = Boolean(document.getElementById('biz-seed-demo')?.checked);
           res = await api.setupBusiness({
             name,
             type: selectedBizType,
             tone,
             hours,
             template: selectedTemplate,
+            seed_demo: seedDemo,
           });
         }
 

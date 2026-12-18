@@ -18,6 +18,8 @@ ALIASES = {
     "джинс": "jinsi",
     "бел": "oq",
     "плов": "osh",
+    "plov": "osh",
+    "palov": "osh",
     "самс": "somsa",
     "лагман": "lagmon",
     "lagman": "lagmon",
@@ -101,10 +103,67 @@ def confirmation(t, p, qty):
     )
 
 
+def _strip_verified(text: str, items: list, include_numbers: bool = False) -> str:
+    rest = text
+    for item in items:
+        for field in ("name", "category", "description"):
+            val = item.get(field)
+            if val:
+                rest = rest.replace(val, "")
+                if field == "description":
+                    rest = rest.replace(val[:55], "")
+        if include_numbers:
+            for num in (money(item["price"]), str(item["price"]), str(item["stock"])):
+                rest = rest.replace(num, "")
+    return rest
+
+
+def _no_foreign_numbers(text: str, items: list) -> bool:
+    return not re.search(r"\d", _strip_verified(text, items, include_numbers=True))
+
+
 class Sales(SubAgent):
     name = "sales"
     description = "Catalog, prices, availability, sizes and customer orders"
     tools = {"search": db.products}
+
+    async def _conversational_reply(self, t: Task, items: list, goal: str) -> str | None:
+        if llm.unavailable(self.name) or not items:
+            return None
+        biz = db.business()
+        lang_name = "Russian" if t.ru else "Uzbek (Latin script)"
+        facts = [
+            {
+                "name": p["name"],
+                "category": p["category"],
+                "price": money(p["price"]),
+                "stock": p["stock"],
+                "description": (p.get("description") or "")[:120],
+            }
+            for p in items[:5]
+        ]
+        prompt = (
+            f"{self.system_prompt(t)} Business: {biz.get('name', '')} ({biz.get('type', '')}), "
+            f"hours {biz.get('hours', '')}. Reply naturally and concisely (1-3 sentences) in {lang_name}. "
+            f"Goal: {goal}. Use ONLY the exact product names, prices, and stock counts from the JSON data. "
+            "Never invent prices, discounts, or extra numbers."
+        )
+        payload = db.pack({"customer_message": security.wrap(security.redact(t.text)), "products": facts})
+        reply = await llm.chat(llm.message(prompt, payload), agent=self.name)
+        if not reply:
+            return None
+        reply = reply.strip()
+        if (
+            len(reply) > 450
+            or security.guard(reply) != "safe"
+            or re.search(r"bepul|бесплат|tekin|chegirma|скидк", reply.lower())
+            or not _no_foreign_numbers(reply, items)
+            or t.ru != bool(re.search("[а-яА-ЯёЁ]", _strip_verified(reply, items)))
+        ):
+            return None
+        if len(items) == 1 and money(items[0]["price"]) not in reply and str(items[0]["price"]) not in reply:
+            return None
+        return reply
 
     async def run(self, t: Task) -> Result:
         text = norm(t.text)
@@ -131,12 +190,20 @@ class Sales(SubAgent):
         ):
             p = None
         if not p:
+            in_stock = [x for x in catalog if x["stock"]]
             if re.search(
                 r"tavsiya|katalog|menyu|nima bor|assal|salom|start|привет|меню|предлож|каталог|посовет|здравств",
                 text,
             ):
-                options = sorted([x for x in catalog if x["stock"]], key=lambda x: x["price"])[:2]
+                options = sorted(in_stock, key=lambda x: x["price"])[:2]
                 if options:
+                    natural = await self._conversational_reply(
+                        t,
+                        in_stock[:4],
+                        "Greet the customer warmly and recommend 2-3 available items with their exact prices",
+                    )
+                    if natural:
+                        return Result(natural, {"products": in_stock[:4], "llm_natural": True})
                     return Result(
                         t.say("Tavsiya qilaman\n", "Рекомендую\n")
                         + "\n".join(line(x, t) for x in options),
@@ -161,6 +228,14 @@ class Sales(SubAgent):
                     None,
                 )
             if not p:
+                if not selecting and in_stock:
+                    natural = await self._conversational_reply(
+                        t,
+                        in_stock[:4],
+                        "Answer the customer's question helpfully using available catalog items and ask what they would like to order",
+                    )
+                    if natural:
+                        return Result(natural, {"products": in_stock[:4], "llm_natural": True})
                 return Result(
                     t.say(
                         "Qaysi mahsulotni izlayapsiz? Masalan, ",
@@ -178,27 +253,35 @@ class Sales(SubAgent):
             return Result(line(p, t) + t.say(". Hozir tugagan.", ". Сейчас нет в наличии."), data)
         if not selecting and not (phone and found and parse_name(t.text, p)):
             question = t.say("Buyurtma berasizmi?", "Оформить заказ?")
-            if self.name in llm.settings()["agent_models"] and not llm.unavailable(self.name):
-                # The optional model can personalize the checkout question, never the product facts.
-                question_data = await llm.chat_json(
+            if self.name in llm.settings()["agent_models"]:
+                schema = llm.obj(question={"type": "string"})
+                reply = await llm.chat_json(
                     llm.message(
-                        self.system_prompt(t)
-                        + " Write only a short checkout question in the customer's language. No claims or numbers.",
-                        security.wrap(security.redact(t.text)),
+                        f"{self.system_prompt(t)} Ask one short polite question to continue the order in {'Russian' if t.ru else 'Uzbek'}.",
+                        db.pack({"customer_message": security.wrap(security.redact(t.text)), "product": p["name"]}),
                     ),
-                    llm.obj(question={"type": "string", "maxLength": 65}),
+                    schema,
                     agent=self.name,
                 )
-                if question_data:
-                    q = question_data["question"].strip()
-                    if (
-                        re.fullmatch("[a-zA-Zа-яА-ЯёЁʻʼ’‘' ,?-]{5,64}\\?", q)
-                        and re.search("buyurtma|заказ", q.lower())
-                        and security.guard(q) == "safe"
-                        and security.lang(q) == t.language
-                        and not re.search("bepul|бесплат|скидк|chegirma", q.lower())
-                    ):
-                        question = q
+                candidate = (reply or {}).get("question", "").strip()
+                if (
+                    candidate
+                    and len(candidate) <= 100
+                    and security.guard(candidate) == "safe"
+                    and _no_foreign_numbers(candidate, [p])
+                    and not re.search(r"bepul|бесплат|tekin|chegirma|скидк", candidate.lower())
+                ):
+                    question = candidate
+                return Result(line(p, t) + ". " + question, data)
+            if not llm.runtime()["fallback"]:
+                natural = await self._conversational_reply(
+                    t,
+                    [p],
+                    "Tell the customer this item is available with its exact price and stock, and warmly ask if they want to order",
+                )
+                if natural:
+                    data["llm_natural"] = True
+                    return Result(natural, data)
             return Result(line(p, t) + ". " + question, data)
         qty = int(qty_match[1]) if qty_match else notes.get("qty", 1)
         if not 1 <= qty <= min(999, p["stock"]):
@@ -252,25 +335,22 @@ class Sales(SubAgent):
             ):
                 return "Invalid order"
         elif items:
-            valid = ["\n".join(line(p, t) for p in items)]
-            if len(items) == 1:
-                p = items[0]
-                valid.append(f"{p['name']} × {r.data['notes'].get('qty', 1)}.")
-            if not any(s in r.output for s in valid):
-                return "Invalid price, stock or language"
-            rest = r.output
-            for s in valid:
-                rest = rest.replace(s, "")
-            if re.search(r"\d", rest):
-                return "Unverified numbers"
-        stripped = r.output
-        for item in current.values():
-            stripped = stripped.replace(item["name"], "")
-            if item.get("category"):
-                stripped = stripped.replace(item["category"], "")
-            if item.get("description"):
-                stripped = stripped.replace(item["description"][:55], "")
-                stripped = stripped.replace(item["description"], "")
+            if r.data.get("llm_natural"):
+                if not _no_foreign_numbers(r.output, items):
+                    return "Unverified numbers"
+            else:
+                valid = ["\n".join(line(p, t) for p in items)]
+                if len(items) == 1:
+                    p = items[0]
+                    valid.append(f"{p['name']} × {r.data['notes'].get('qty', 1)}.")
+                if not any(s in r.output for s in valid):
+                    return "Invalid price, stock or language"
+                rest = r.output
+                for s in valid:
+                    rest = rest.replace(s, "")
+                if re.search(r"\d", rest):
+                    return "Unverified numbers"
+        stripped = _strip_verified(r.output, current.values())
         if t.ru != bool(re.search("[а-яА-ЯёЁ]", stripped)):
             return "Incorrect response language"
         return ""

@@ -51,10 +51,12 @@
   let selectedName = 'manager';
 
   function renderNode(node) {
-    if (!node) return '';
+    if (!node || String(node.name).toLowerCase() === 'vision') return '';
     const meta = getAgentMeta(node.name);
     const isSelected = node.name === selectedName ? ' is-selected' : '';
-    const children = Array.isArray(node.children) ? node.children : [];
+    const children = (Array.isArray(node.children) ? node.children : []).filter(
+      (ch) => ch && String(ch.name).toLowerCase() !== 'vision'
+    );
 
     const childrenHtml = children.length > 0
       ? `<div class="org-children">
@@ -85,6 +87,7 @@
 
     const recent = feedRows
       .filter((r) => r.from_agent === agentName || r.to_agent === agentName)
+      .filter((r) => r.from_agent !== 'vision' && r.to_agent !== 'vision')
       .slice(-5)
       .reverse();
 

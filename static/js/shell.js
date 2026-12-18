@@ -131,6 +131,7 @@
               <div class="hp-row"><span>Kamera</span><strong id="hp-camera">—</strong></div>
               <div class="hp-row"><span>Telegram bot</span><strong id="hp-bot">—</strong></div>
               <div class="hp-row"><span>Baza</span><strong id="hp-db" class="mono">—</strong></div>
+              <div class="hp-row"><span>LAN URL</span><strong id="hp-lan" class="mono">—</strong></div>
             </div>
           </div>
         </div>
@@ -316,7 +317,10 @@
         } else if (isCloud) {
           pill.innerHTML = `${icon('cloud', 14)}<span>${escapeHtml(t('status_cloud', { provider: cloudProviderName }))}</span>`;
         } else {
-          pill.innerHTML = `${icon('cpu', 14)}<span>${escapeHtml(t('status_offline'))}</span>`;
+          const host = String((health && health.host) || '');
+          const isLan = /^https?:\/\//i.test(host) && !/127\.0\.0\.1|localhost/i.test(host);
+          const label = isLan ? 'LAN · Lokal AI' : t('status_offline');
+          pill.innerHTML = `${icon(isLan ? 'wifi' : 'cpu', 14)}<span>${escapeHtml(label)}</span>`;
         }
       }
 
@@ -343,8 +347,7 @@
           dot.classList.remove('is-ok', 'is-down', 'is-warn');
           if (health.llm === 'down') dot.classList.add('is-down');
           else if (isFallback) dot.classList.add('is-warn');
-          else if (health.llm === 'ok' && health.camera === 'ok' && health.bot === 'ok') dot.classList.add('is-ok');
-          else if (health.llm === 'ok') dot.classList.add('is-warn');
+          else if (health.llm === 'ok') dot.classList.add('is-ok');
         }
         const setHp = (id, val) => {
           const el = document.getElementById(id);
@@ -357,6 +360,7 @@
         if (dbStatus) {
           setHp('hp-db', dbStatus.db_mode === 'dual' ? 'SQLite + Supabase' : 'SQLite (lokal)');
         }
+        setHp('hp-lan', health.lan_url || 'Faqat lokal');
       }
     } catch (_) {}
   }

@@ -969,3 +969,30 @@ a {
     padding: 20px 16px 112px;
   }
 }
+
+/* Chat mode segmented toggle (Mijoz / Rahbar) */
+.chat-mode-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+}
+
+.chat-mode-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.chat-mode-btn.is-active {
+  background: #0a0a0a;
+  color: #ffffff;
+}

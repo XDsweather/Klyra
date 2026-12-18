@@ -76,14 +76,14 @@ async def authenticate(request: Request, call_next):
     path = request.url.path
     protected = path.startswith(("/api/", "/snapshots/"))
     if protected:
-        if request.method == "POST" and request.headers.get("origin") not in (
-            None,
-            "http://" + request.headers.get("host", ""),
-        ):
-            return JSONResponse({"ok": False}, 403)
+        if request.method == "POST":
+            origin = request.headers.get("origin")
+            host = request.headers.get("host", "")
+            if origin not in (None, "http://" + host, "https://" + host):
+                return JSONResponse({"ok": False}, 403)
         if path not in ("/api/login", "/api/register", "/api/logout"):
             token = request.cookies.get("klyra_session", "")
-            if app.state.tokens.get(token, 0) < time.monotonic():
+            if db.get_session(token) is None:
                 return JSONResponse({"ok": False}, 401)
         length = request.headers.get("content-length", "0")
         if not length.isdecimal() or len(length) > 15:
@@ -130,6 +130,7 @@ class BusinessSetup(BaseModel):
     tone: str = Field(min_length=2, max_length=120)
     hours: str = Field(min_length=3, max_length=120)
     template: Literal["clothes", "cafe", "factory", "warehouse"] = "clothes"
+    seed_demo: bool = False
 
 
 STARTER_CATALOGS = {
@@ -168,12 +169,7 @@ def _hash_password(password: str, salt_hex: str | None = None) -> tuple[str, str
 
 def _issue_session(response: Response, user: dict | None = None):
     token = secrets.token_urlsafe(32)
-    stamp = time.monotonic()
-    app.state.tokens = {k: v for k, v in app.state.tokens.items() if v > stamp}
-    app.state.session_users = {k: v for k, v in app.state.session_users.items() if k in app.state.tokens}
-    app.state.tokens[token] = stamp + 28800
-    if user:
-        app.state.session_users[token] = user
+    db.save_session(token, time.time() + 28800, user)
     response.set_cookie("klyra_session", token, httponly=True, samesite="strict", max_age=28800)
 
 
@@ -213,10 +209,29 @@ class BusinessProfileUpdate(BaseModel):
     hours: str = Field(min_length=3, max_length=120)
 
 
+class OllamaConnect(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    url: str = Field(min_length=4, max_length=200)
+    model: str = Field("", max_length=120)
+
+
+class SupabaseConnect(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    url: str = Field(min_length=8, max_length=256)
+    service_key: str = Field("", max_length=2048)
+
+
+class TelegramConnect(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    token: str = Field("", max_length=256)
+    owner_chat_id: int = Field(0, ge=0, le=2**53)
+
+
 class Chat(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     session_id: str = Field(min_length=1, max_length=128)
     text: str = Field(min_length=1, max_length=2000)
+    mode: Literal["customer", "owner"] | None = None
 
 
 class Ask(BaseModel):
@@ -285,8 +300,7 @@ async def login(body: Login, request: Request, response: Response):
 @app.post("/api/logout")
 async def logout(request: Request, response: Response):
     token = request.cookies.get("klyra_session", "")
-    app.state.tokens.pop(token, None)
-    app.state.session_users.pop(token, None)
+    db.delete_session(token)
     response.delete_cookie("klyra_session")
     return {"ok": True}
 
@@ -294,7 +308,8 @@ async def logout(request: Request, response: Response):
 @app.get("/api/me")
 async def me(request: Request):
     token = request.cookies.get("klyra_session", "")
-    user = app.state.session_users.get(token)
+    session = db.get_session(token)
+    user = session["user"] if session else None
     if user:
         return {"ok": True, "user": user, "is_demo": False}
     return {"ok": True, "user": {"name": "Demo egasi", "contact": ""}, "is_demo": True}
@@ -302,12 +317,36 @@ async def me(request: Request):
 
 @app.post("/api/business/setup")
 async def setup_business(body: BusinessSetup):
+    from .agents.marketing import Marketing
     from .seed import prompts
 
     catalog = STARTER_CATALOGS[body.template]
     rules = prompts(body.name, body.type, body.tone, body.hours)
     org = db.create_business(body.name, body.type, body.tone, body.hours, catalog, rules)
     db.log(org, "manager", "done", f"AI xodim tayyor · {body.name} · {len(catalog)} ta mahsulot")
+    if body.seed_demo:
+        prods = db.products(org)
+        if prods:
+            p0 = prods[0]
+            cid = db.customer(org, "demo:welcome")["id"]
+            db.place_order(
+                org,
+                cid,
+                "Aziza (namuna)",
+                "+998900000001",
+                [{"name": p0["name"], "qty": 1, "price": p0["price"]}],
+                p0["price"],
+                "uz",
+            )
+            post_text = Marketing().post(p0)
+            tid = db.log(org, "marketing", "needs_approval", post_text, final=True)
+            db.propose(
+                org,
+                tid,
+                "publish_post",
+                f"Reklama · {p0['name']}",
+                {"product_id": p0["id"], "text": post_text, "price": p0["price"]},
+            )
     return {"ok": True, "products_count": len(catalog), "agents": list(rules)}
 
 
@@ -438,6 +477,11 @@ async def decide(id: int, body: Choice):
 
 @app.post("/api/chat")
 async def chat(body: Chat):
+    if body.mode == "customer":
+        result = await app.state.manager.chat(
+            "web:" + body.session_id, body.text, False, "staff", {}
+        )
+        return {"reply": result["reply"], "task_id": result["task_id"]}
     low = body.text.lower()
     is_slash = body.text.startswith("/")
     is_owner_query = not is_slash and bool(
@@ -448,8 +492,8 @@ async def chat(body: Chat):
             low,
         )
     )
-    owner = is_slash or is_owner_query
-    extra = {"internal": True} if is_owner_query else {}
+    owner = body.mode == "owner" or is_slash or is_owner_query
+    extra = {"internal": True} if (is_owner_query or body.mode == "owner") else {}
     result = await app.state.manager.chat(
         "web:" + body.session_id, body.text, owner, "owner" if owner else "staff", extra
     )
@@ -536,6 +580,128 @@ async def db_status():
     from . import supabase_sync
 
     return supabase_sync.status()
+
+
+@app.get("/api/integrations")
+async def get_integrations():
+    from . import supabase_sync
+
+    return {
+        "ollama": {
+            "url": cfg.OLLAMA,
+            "model": llm.local_default(),
+            "status": await llm.health(),
+            "is_remote": cfg.has_remote(),
+        },
+        "supabase": {
+            **supabase_sync.status(),
+            "url": os.getenv("SUPABASE_URL", "").strip(),
+            "key_set": bool(
+                os.getenv("SUPABASE_SERVICE_KEY", "").strip()
+                or os.getenv("SUPABASE_SECRET_KEY", "").strip()
+            ),
+        },
+        "telegram": {
+            "bot": eventbus.services["telegram"],
+            "token_set": bool(os.getenv("TG_TOKEN", "").strip()),
+            "owner_chat_id": cfg.OWNER_CHAT_ID or 0,
+        },
+    }
+
+
+def _clean_ollama_url(raw: str) -> str:
+    from .tools.set_gpu_host import parse_host
+
+    s = re.sub(r"/api/tags/?$", "", raw.strip(), flags=re.I).rstrip("/")
+    if s in (cfg.LOOPBACK, "http://localhost:11434", "local"):
+        return cfg.LOOPBACK
+    return parse_host(s)
+
+
+@app.post("/api/integrations/ollama/test")
+async def test_ollama_connection(body: OllamaConnect):
+    try:
+        target = _clean_ollama_url(body.url)
+    except ValueError as exc:
+        raise HTTPException(422, "Faqat lokal (127.0.0.1) yoki ichki LAN IPv4 manzil ruxsat etiladi") from exc
+    models = await llm.local_models(target)
+    return {"ok": bool(models), "url": target, "models": models}
+
+
+def _pick_ollama_model(requested: str, models: list[str]) -> str:
+    if not models:
+        return requested
+    chat_models = [m for m in models if "embed" not in m.lower()] or models
+    if requested and (requested in models or f"{requested}:latest" in models):
+        return requested
+    for pref in ("qwen2.5:14b", "qwen2.5:7b", "qwen3:8b", "qwen3:4b-instruct", "qwen3:4b", "gemma3:4b", "llama3.1:8b"):
+        if pref in chat_models or f"{pref}:latest" in chat_models:
+            return pref if pref in chat_models else f"{pref}:latest"
+    return chat_models[0]
+
+
+@app.post("/api/integrations/ollama")
+async def save_ollama_connection(body: OllamaConnect):
+    try:
+        target = _clean_ollama_url(body.url)
+    except ValueError as exc:
+        raise HTTPException(422, "Faqat lokal (127.0.0.1) yoki ichki LAN IPv4 manzil ruxsat etiladi") from exc
+    cfg.write_env("OLLAMA_URL", target)
+    cfg.OLLAMA = target
+    cfg.OLLAMA_URL = target
+    llm._failed.clear()
+    models = await llm.local_models(target)
+    req_model = (body.model or llm.local_default() or "").strip()
+    chosen = _pick_ollama_model(req_model, models)
+    if chosen and cfg.valid_model(chosen, limit=32):
+        cfg.write_env("LLM_MODEL", chosen)
+        cfg.LLM_MODEL = chosen
+        db.set_setting("llm", {"provider": "ollama", "model": chosen})
+    return {
+        "ok": True,
+        "url": target,
+        "online": bool(models),
+        "models": models,
+        "model": chosen,
+        "auto_switched": bool(models and req_model and chosen != req_model),
+    }
+
+
+@app.post("/api/integrations/supabase")
+async def save_supabase_connection(body: SupabaseConnect):
+    from urllib.parse import urlparse
+
+    from . import supabase_sync
+
+    parsed = urlparse(body.url.strip().rstrip("/"))
+    if parsed.scheme != "https" or not parsed.hostname:
+        raise HTTPException(422, "Supabase URL https:// bilan boshlanishi kerak")
+    clean_url = body.url.strip().rstrip("/")
+    cfg.write_env("SUPABASE_URL", clean_url)
+    if body.service_key:
+        if not body.service_key.isprintable():
+            raise HTTPException(422, "Noto‘g‘ri kalit")
+        cfg.write_env("SUPABASE_SERVICE_KEY", body.service_key)
+    return {"ok": True, **supabase_sync.status()}
+
+
+@app.post("/api/integrations/telegram")
+async def save_telegram_connection(body: TelegramConnect):
+    if body.token:
+        if not re.fullmatch(r"\d+:[a-zA-Z0-9_-]{20,}", body.token):
+            raise HTTPException(422, "Telegram bot token formati noto‘g‘ri")
+        cfg.write_env("TG_TOKEN", body.token)
+        if not cfg.OFFLINE:
+            cfg.TG_TOKEN = body.token
+    if body.owner_chat_id:
+        cfg.write_env("OWNER_CHAT_ID", str(body.owner_chat_id))
+        cfg.OWNER_CHAT_ID = body.owner_chat_id
+    return {
+        "ok": True,
+        "token_set": bool(os.getenv("TG_TOKEN", "").strip()),
+        "owner_chat_id": cfg.OWNER_CHAT_ID or 0,
+        "restart_required": bool(body.token),
+    }
 
 
 @app.get("/snapshots/{filename}")

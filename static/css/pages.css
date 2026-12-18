@@ -1549,3 +1549,111 @@ tr.is-out-row td {
     align-items: stretch;
   }
 }
+
+/* --- Settings: GPU / Ollama ulanishi --- */
+.gpu-conn {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gpu-conn-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gpu-preset-btn {
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border-radius: var(--radius-sm);
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.gpu-preset-btn:hover {
+  border-color: var(--text-primary);
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+}
+
+.gpu-conn-row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.gpu-conn-input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong, var(--border));
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+}
+
+.gpu-conn-input:focus {
+  outline: none;
+  border-color: #0a0a0a;
+  box-shadow: 0 0 0 2px rgba(10, 10, 10, 0.08);
+}
+
+.gpu-conn-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.gpu-conn-actions .btn {
+  height: 42px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.conn-note {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.conn-note.is-ok {
+  border-color: var(--ok-border, #16a34a);
+  background: var(--ok-bg, #f0fdf4);
+  color: var(--ok-text, #166534);
+}
+
+.conn-note.is-err {
+  border-color: var(--danger-border, #dc2626);
+  background: var(--danger-bg, #fef2f2);
+  color: var(--danger-text, #991b1b);
+}
+
+@media (max-width: 640px) {
+  .gpu-conn-row {
+    flex-direction: column;
+  }
+
+  .gpu-conn-actions {
+    width: 100%;
+  }
+
+  .gpu-conn-actions .btn {
+    flex: 1;
+  }
+}

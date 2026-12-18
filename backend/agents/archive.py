@@ -177,7 +177,7 @@ class Archive(SubAgent):
         source = dict(title=title, page=page)
         data = {"chunk": row["id"], "sources": [source], "quote": text}
         citation = f"[{title}, " + t.say(f"{page}-bet", f"стр. {page}") + "]"
-        if cmd == "/draft" and t.owner:
+        if cmd.lower() == "/draft" and t.owner:
             payload = dict(title=question[:100], excerpt=text, source=title, page=page)
             summary = "Hujjat loyihasi · " + question[:100]
             return Result(
@@ -202,6 +202,10 @@ class Archive(SubAgent):
                 and row["title"] == src["title"]
                 and r.data["quote"] in row["text"]
                 and r.data["quote"] in r.output
+                and (
+                    f"[{src['title']}, {src['page']}-bet]" in r.output
+                    or f"[{src['title']}, стр. {src['page']}]" in r.output
+                )
             ):
                 return ""
         return "Source inaccessible"

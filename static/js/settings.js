@@ -283,6 +283,84 @@
         saveBtn.disabled = false;
       }
     });
+    async function loadIntegrations() {
+      try {
+        const info = await api.getIntegrations();
+        if (!info || !info.ollama) return;
+
+        const oBadge = document.getElementById('conn-ollama-badge');
+        const oUrl = document.getElementById('conn-ollama-url');
+        if (oUrl) oUrl.value = info.ollama.url || 'http://127.0.0.1:11434';
+        if (oBadge) {
+          const ok = info.ollama.status === 'ok';
+          oBadge.textContent = ok ? 'Faol' : (info.ollama.status === 'fallback' ? 'Zaxira' : 'O‘chiq');
+          oBadge.className = `badge ${ok ? 'badge-ok' : (info.ollama.status === 'fallback' ? 'badge-warn' : 'badge-danger')}`;
+        }
+      } catch (_) {}
+    }
+
+    document.getElementById('conn-ollama-local')?.addEventListener('click', () => {
+      const input = document.getElementById('conn-ollama-url');
+      if (!input) return;
+      input.value = 'http://127.0.0.1:11434';
+      input.focus();
+    });
+
+    document.getElementById('conn-ollama-test')?.addEventListener('click', async () => {
+      const url = document.getElementById('conn-ollama-url').value.trim();
+      const note = document.getElementById('conn-ollama-note');
+      const btn = document.getElementById('conn-ollama-test');
+      btn.disabled = true;
+      note.hidden = false;
+      note.className = 'conn-note';
+      note.textContent = 'Tekshirilmoqda…';
+      try {
+        const res = await api.testOllama(url);
+        if (res && res.ok) {
+          note.textContent = `Ulandi! Modellar: ${(res.models || []).slice(0, 6).join(', ') || 'topildi'}`;
+          note.className = 'conn-note is-ok';
+        } else {
+          note.textContent = 'Ulanib bo‘lmadi — Ollama ishlayotganini va manzilni tekshiring.';
+          note.className = 'conn-note is-err';
+        }
+      } catch (err) {
+        note.textContent = err.message;
+        note.className = 'conn-note is-err';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('conn-ollama-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const url = document.getElementById('conn-ollama-url').value.trim();
+      const model = document.getElementById('set-model').value.trim();
+      const btn = document.getElementById('conn-ollama-save');
+      btn.disabled = true;
+      try {
+        const res = await api.saveOllama(url, selectedProvider === 'ollama' ? model : '');
+        if (res && res.ok) {
+          if (res.model) {
+            const mInput = document.getElementById('set-model');
+            if (mInput) mInput.value = res.model;
+            updateProviderUI('ollama', true);
+          }
+          const msg = res.online
+            ? (res.auto_switched
+              ? `Ulandi! Mavjud model tanlandi: ${res.model}`
+              : `Ollama ulandi (${res.model || ''})`)
+            : 'Manzil saqlandi (Ollama hozircha o‘chiq)';
+          showToast(msg, res.online ? 'ok' : 'warn');
+          await Promise.all([loadIntegrations(), refreshHeader()]);
+        }
+      } catch (err) {
+        showToast(err.message, 'danger');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    loadIntegrations();
   }
 
   init();

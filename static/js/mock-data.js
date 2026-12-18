@@ -358,6 +358,21 @@
         text: `AI xodim tayyor · ${name} (${type})`,
         status: 'done',
       });
+      if (payload.seed_demo) {
+        const cat = state.catalogMode === 'cafe' ? state.cafeCatalog : state.clothesCatalog;
+        if (cat[0]) {
+          state.orders.push({
+            id: 1,
+            ts: new Date().toISOString(),
+            customer: 'Aziza (namuna)',
+            items: [{ name: cat[0].name, qty: 1, price: cat[0].price }],
+            total: cat[0].price,
+            status: 'new',
+          });
+          state.stats.orders_today = 1;
+          state.stats.revenue_today = cat[0].price;
+        }
+      }
       persist();
       return {
         ok: true,
@@ -455,9 +470,12 @@
       }
       return { ok: true };
     },
-    async chat(sessionId, text) {
+    async chat(sessionId, text, mode) {
       const msg = String(text || '').trim();
       if (!msg) return { reply: 'Iltimos, xabar yozing.', task_id: null };
+      if (mode === 'customer' && msg.startsWith('/')) {
+        return { reply: "Bu so‘rovni bajara olmayman. Mahsulot haqida so‘rashingiz mumkin.", task_id: null };
+      }
 
       if (detectAttack(msg)) {
         const row = pushFeedItem({
@@ -652,6 +670,13 @@
     },
     async getHealth() {
       return { ...state.health };
+    },
+    async getIntegrations() {
+      return {
+        ollama: { url: 'http://127.0.0.1:11434', model: state.settings.model, status: 'down', is_remote: false },
+        supabase: { db_mode: 'sqlite', supabase_enabled: false, url: '', key_set: false, supabase_synced: 0 },
+        telegram: { bot: 'off', token_set: false, owner_chat_id: 0 },
+      };
     },
     async getDemoMetrics() {
       return {

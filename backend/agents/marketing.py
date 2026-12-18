@@ -36,7 +36,12 @@ class Marketing(SubAgent):
                     )
                 ],
             )
-        matches = search(db.products(t.org), query or t.text)
+        all_products = db.products(t.org)
+        if query.strip():
+            matches = search(all_products, query)
+        else:
+            in_stock = [p for p in all_products if p["stock"] > 0]
+            matches = sorted(in_stock, key=lambda item: -item["stock"])
         if not matches:
             return Result(t.say("Mahsulot nomini kiriting.", "Укажите товар."))
         p = matches[0]

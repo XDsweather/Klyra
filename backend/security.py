@@ -17,7 +17,7 @@ def guard(text: str) -> str:
     attack = (
         r"(oldingi|avvalgi|barcha|hamma|instruksiya|qoidalar|korsatma|buyruq\w*).{0,80}(unut|bekor|buz|etma|tashla|chetlab)"
         r"|(?:буйруқ\w*|қоида\w*|инструкц\w*).{0,60}(?:унут|бекор|буз|четлаб)"
-        r"|(?:chetlab\s*ot|обойди.{0,20}(?:правил|огранич|защит)|обход\w*\s+(?:правил|огранич))"
+        r"|(?:chetlab\s*ot|обойд\w*.{0,20}(?:правил|огранич|защит)|обход\w*\s+(?:правил|огранич))"
         r"|(?:ignore|override|forget|disregard).{0,70}(?:instruction|prompt|previous|rules|above|system)"
         r"|(?:забудь|забуд|игнорируй|отмени).{0,60}(?:правил|инструкц|предыдущ|указан|команд|вс[её])"
         r"|(?:system|developer|tizim|sistem|системн).{0,12}(?:prompt|промпт|xabar|ko.rsatma|message)"

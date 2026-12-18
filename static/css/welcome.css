@@ -171,6 +171,14 @@ button.w-step:hover {
   font-weight: 700;
 }
 
+.w-cta-demo {
+  height: 48px;
+  padding: 0 18px;
+  font-size: 0.94rem;
+  font-weight: 700;
+  border-color: #0a0a0a;
+}
+
 .w-text-cta {
   border: none;
   background: transparent;
