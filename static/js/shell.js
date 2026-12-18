@@ -37,11 +37,6 @@
     setTimeout(() => toast.remove(), 3400);
   }
 
-  function pitchHref() {
-    if (location.protocol === 'file:') return '../pitch/index.html';
-    return '/pitch';
-  }
-
   function renderChrome(activePage) {
     const query = api.getModeQuery();
     const sidebar = document.getElementById('app-sidebar');
@@ -68,11 +63,6 @@
         </div>
         <nav class="nav-list" aria-label="Asosiy menyu">
           ${linksHtml}
-          <div class="nav-divider"></div>
-          <a class="nav-link" href="${pitchHref()}" target="_blank" rel="noopener">
-            ${icon('presentation', 18)}
-            <span data-i18n="nav_pitch">${escapeHtml(t('nav_pitch'))}</span>
-          </a>
         </nav>
         <div class="sidebar-footer">
           <div class="sidebar-controls">
