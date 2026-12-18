@@ -41,7 +41,14 @@ def local_ip():
 
 
 def hosts(ip):
-    return ["127.0.0.1", "localhost", "testserver"] + ([ip] if ip else [])
+    import os
+
+    extra = [
+        h.strip()
+        for h in os.getenv("ALLOWED_HOSTS", "").split(",")
+        if h.strip() and h.strip() != "*"
+    ]
+    return ["127.0.0.1", "localhost", "testserver"] + ([ip] if ip else []) + extra
 
 
 def lan_url(ip, port):

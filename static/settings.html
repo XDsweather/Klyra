@@ -124,24 +124,24 @@
             <div class="panel-header">
               <h3 id="connections-title" class="panel-title">
                 <svg class="ic" width="18" height="18" aria-hidden="true"><use href="vendor/icons.svg#cpu"/></svg>
-                <span>GPU / Ollama ulanishi</span>
+                <span data-i18n="gpu_title">GPU / Ollama ulanishi</span>
               </h3>
               <span id="conn-ollama-badge" class="badge">—</span>
             </div>
             <div class="panel-body">
               <form id="conn-ollama-form" class="gpu-conn">
                 <div class="gpu-conn-top">
-                  <label class="form-label" for="conn-ollama-url" style="margin:0;">Server manzili</label>
+                  <label class="form-label" for="conn-ollama-url" style="margin:0;" data-i18n="gpu_server_url">Server manzili</label>
                   <button type="button" id="conn-ollama-local" class="gpu-preset-btn mono">127.0.0.1:11434</button>
                 </div>
                 <div class="gpu-conn-row">
                   <input id="conn-ollama-url" type="text" class="form-input mono gpu-conn-input" autocomplete="off" spellcheck="false" placeholder="http://192.168.1.10:11434" />
                   <div class="gpu-conn-actions">
-                    <button type="button" id="conn-ollama-test" class="btn">Tekshirish</button>
-                    <button type="submit" id="conn-ollama-save" class="btn btn-primary">Ulash</button>
+                    <button type="button" id="conn-ollama-test" class="btn" data-i18n="gpu_test">Tekshirish</button>
+                    <button type="submit" id="conn-ollama-save" class="btn btn-primary" data-i18n="gpu_connect">Ulash</button>
                   </div>
                 </div>
-                <p class="form-help" style="margin:0;">Lokal kompyuter yoki tarmoqdagi GPU / MacBook Ollama server manzilini kiriting.</p>
+                <p class="form-help" style="margin:0;" data-i18n="gpu_hint">Lokal kompyuter yoki tarmoqdagi GPU / MacBook Ollama server manzilini kiriting.</p>
                 <div id="conn-ollama-note" class="conn-note" role="status" hidden></div>
               </form>
             </div>

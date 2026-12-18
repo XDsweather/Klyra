@@ -27,15 +27,15 @@
           <div class="dash-quick-actions" role="group" aria-label="Tezkor amallar">
             <button type="button" id="qa-chat-btn" class="btn btn-sm btn-primary">
               <svg class="ic" width="15" height="15" aria-hidden="true"><use href="vendor/icons.svg#message-circle"/></svg>
-              <span>+ Mijoz chati</span>
+              <span><span data-i18n="qa_chat">+ Mijoz chati</span></span>
             </button>
             <button type="button" id="qa-report-btn" class="btn btn-sm">
               <svg class="ic" width="15" height="15" aria-hidden="true"><use href="vendor/icons.svg#bar-chart-3"/></svg>
-              <span>Kunlik hisobot</span>
+              <span data-i18n="qa_report">Kunlik hisobot</span>
             </button>
             <button type="button" id="qa-post-btn" class="btn btn-sm">
               <svg class="ic" width="15" height="15" aria-hidden="true"><use href="vendor/icons.svg#megaphone"/></svg>
-              <span>Post yaratish</span>
+              <span data-i18n="qa_post">Post yaratish</span>
             </button>
           </div>
         </div>
@@ -43,13 +43,13 @@
         <!-- 2. Dismissible 3-Step Getting Started Banner -->
         <section id="dash-start-banner" class="start-banner" aria-label="Boshlash uchun 3 qadam" hidden>
           <div class="sb-inner">
-            <span class="sb-label">Boshlash uchun 3 qadam:</span>
+            <span class="sb-label" data-i18n="sb_label">Boshlash uchun 3 qadam:</span>
             <div class="sb-steps">
-              <button type="button" class="sb-step" id="sb-step-chat"><strong>1.</strong> Chatda sinab ko‘ring</button>
+              <button type="button" class="sb-step" id="sb-step-chat"><strong>1.</strong> <span data-i18n="sb_step_chat">Chatda sinab ko‘ring</span></button>
               <span class="sb-sep" aria-hidden="true">|</span>
-              <button type="button" class="sb-step" id="sb-step-demo"><strong>2.</strong> Demo hodisa yuboring</button>
+              <button type="button" class="sb-step" id="sb-step-demo"><strong>2.</strong> <span data-i18n="sb_step_demo">Demo hodisa yuboring</span></button>
               <span class="sb-sep" aria-hidden="true">|</span>
-              <button type="button" class="sb-step" id="sb-step-approve"><strong>3.</strong> Tasdiq kartasini bosing</button>
+              <button type="button" class="sb-step" id="sb-step-approve"><strong>3.</strong> <span data-i18n="sb_step_approve">Tasdiq kartasini bosing</span></button>
             </div>
           </div>
           <button type="button" id="sb-dismiss-btn" class="btn btn-sm btn-ghost" aria-label="Yopish">
@@ -72,31 +72,31 @@
             <span id="kpi-blocked" class="kpi-value">—</span>
           </article>
           <article class="kpi-card is-ok" title="Har bir vazifa uchun taxminan 3 daqiqa hisobida">
-            <span class="kpi-label">Tejalgan vaqt (soat)</span>
+            <span class="kpi-label" data-i18n="kpi_hours">Tejalgan vaqt (soat)</span>
             <span id="mini-hours" class="kpi-value">—</span>
           </article>
         </section>
 
         <!-- 4. Always-visible Compact Demo Simulator Strip -->
         <section id="mock-demo-bar" class="demo-strip" aria-label="Sinab ko‘rish paneli">
-          <span class="demo-strip-label">Sinab ko‘rish:</span>
+          <span class="demo-strip-label" data-i18n="demo_label">Sinab ko‘rish:</span>
           <div class="demo-strip-actions">
             <button type="button" class="btn btn-sm js-demo-sim" data-sim="order">
               <svg class="ic" width="14" height="14" aria-hidden="true"><use href="vendor/icons.svg#shopping-bag"/></svg>
-              <span>Buyurtma</span>
+              <span data-i18n="demo_order">Buyurtma</span>
             </button>
             <button type="button" class="btn btn-sm is-soon" disabled title="Kamera moduli tez kunda">
               <svg class="ic" width="14" height="14" aria-hidden="true"><use href="vendor/icons.svg#cctv"/></svg>
-              <span>Kaskasiz</span>
-              <span class="soon-tag">Tez kunda</span>
+              <span data-i18n="demo_no_helmet">Kaskasiz</span>
+              <span class="soon-tag" data-i18n="coming_soon">Tez kunda</span>
             </button>
             <button type="button" class="btn btn-sm btn-danger js-demo-sim" data-sim="injection">
               <svg class="ic" width="14" height="14" aria-hidden="true"><use href="vendor/icons.svg#shield-alert"/></svg>
-              <span>Hujum</span>
+              <span data-i18n="demo_injection">Hujum</span>
             </button>
             <button type="button" class="btn btn-sm js-demo-sim" data-sim="low_stock">
               <svg class="ic" width="14" height="14" aria-hidden="true"><use href="vendor/icons.svg#package"/></svg>
-              <span>Kam qoldiq</span>
+              <span data-i18n="demo_low_stock">Kam qoldiq</span>
             </button>
           </div>
         </section>
@@ -114,7 +114,7 @@
                 </span>
               </h3>
               <div class="feed-toolbar">
-                <button type="button" class="filter-chip is-active" data-filter="final">Natijalar</button>
+                <button type="button" class="filter-chip is-active" data-filter="final" data-i18n="feed_filter_final">Natijalar</button>
                 <button type="button" class="filter-chip" data-filter="all" data-i18n="feed_filter_all">Hammasi</button>
                 <button type="button" class="filter-chip" data-filter="issues" data-i18n="feed_filter_issues">Muammolar</button>
                 <button type="button" id="feed-pause-btn" class="btn btn-sm btn-ghost" aria-label="Oqimni to'xtatish">
@@ -147,13 +147,13 @@
                   <svg class="ic" width="17" height="17" aria-hidden="true"><use href="vendor/icons.svg#cctv"/></svg>
                   <span data-i18n="alerts_title">Kamera va xavfsizlik</span>
                 </h3>
-                <span class="badge soon-badge">Tez kunda</span>
+                <span class="badge soon-badge" data-i18n="coming_soon">Tez kunda</span>
               </div>
               <div class="panel-body">
                 <div class="coming-soon-box">
                   <svg class="ic" width="24" height="24" aria-hidden="true"><use href="vendor/icons.svg#cctv"/></svg>
-                  <strong>Tez kunda</strong>
-                  <span>Kaska, jilet va zona nazorati keyingi bosqichda yoqiladi.</span>
+                  <strong data-i18n="coming_soon">Tez kunda</strong>
+                  <span data-i18n="camera_soon_desc">Kaska, jilet va zona nazorati keyingi bosqichda yoqiladi.</span>
                 </div>
               </div>
             </section>
@@ -166,12 +166,12 @@
             <div class="dash-tabs" role="tablist">
               <button type="button" class="dash-tab is-active" role="tab" id="tab-btn-orders" aria-selected="true" aria-controls="tab-panel-orders">
                 <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#shopping-bag"/></svg>
-                <span>So‘nggi buyurtmalar</span>
+                <span data-i18n="tab_orders">So‘nggi buyurtmalar</span>
                 <span id="orders-count" class="badge">0</span>
               </button>
               <button type="button" class="dash-tab" role="tab" id="tab-btn-products" aria-selected="false" aria-controls="tab-panel-products">
                 <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#package"/></svg>
-                <span>Mahsulotlar va qoldiqlar</span>
+                <span data-i18n="tab_products">Mahsulotlar va qoldiqlar</span>
                 <span id="products-count" class="badge">0</span>
               </button>
             </div>
@@ -188,7 +188,7 @@
                     <th data-i18n="col_items">Mahsulotlar</th>
                     <th data-i18n="col_total">Jami</th>
                     <th data-i18n="col_status">Holat</th>
-                    <th>Amal</th>
+                    <th data-i18n="col_action">Amal</th>
                   </tr>
                 </thead>
                 <tbody id="orders-tbody"></tbody>
@@ -201,11 +201,11 @@
               <table class="data-table">
                 <thead>
                   <tr>
-                    <th>Mahsulot</th>
-                    <th>Kategoriya</th>
-                    <th>Narx</th>
-                    <th>Qoldiq</th>
-                    <th>Holat</th>
+                    <th data-i18n="col_product">Mahsulot</th>
+                    <th data-i18n="col_category">Kategoriya</th>
+                    <th data-i18n="col_price">Narx</th>
+                    <th data-i18n="col_stock">Qoldiq</th>
+                    <th data-i18n="col_status">Holat</th>
                   </tr>
                 </thead>
                 <tbody id="products-tbody"></tbody>
@@ -216,13 +216,13 @@
 
         <!-- 7. Bottom compact developer/judge technical line -->
         <footer id="live-metrics-card" class="dash-tech-footer" aria-label="Texnik ko'rsatkichlar">
-          <span>Tekshirilgan: <strong id="m-verified">—</strong></span>
+          <span><span data-i18n="tech_verified">Tekshirilgan:</span> <strong id="m-verified">—</strong></span>
           <span class="tf-sep" aria-hidden="true">·</span>
-          <span>O‘rtacha javob: <strong id="m-avg-resp">—</strong></span>
+          <span><span data-i18n="tech_avg_resp">O‘rtacha javob:</span> <strong id="m-avg-resp">—</strong></span>
           <span class="tf-sep" aria-hidden="true">·</span>
-          <span>Qayta urinish: <strong id="m-retries">—</strong></span>
+          <span><span data-i18n="tech_retries">Qayta urinish:</span> <strong id="m-retries">—</strong></span>
           <span class="tf-sep" aria-hidden="true">·</span>
-          <span id="m-model-cell" class="tf-model">Model: <strong id="m-model-host">—</strong></span>
+          <span id="m-model-cell" class="tf-model"><span data-i18n="tech_model">Model:</span> <strong id="m-model-host">—</strong></span>
         </footer>
       </main>
     </div>

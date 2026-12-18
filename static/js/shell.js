@@ -116,13 +116,13 @@
               <span id="hdr-health-dot" class="health-dot"></span>
             </button>
             <div id="hdr-health-popover" class="health-popover" role="region" aria-label="Tizim holati" hidden>
-              <div class="hp-title">Tizim holati</div>
-              <div class="hp-row"><span>LLM</span><strong id="hp-llm">—</strong></div>
-              <div class="hp-row"><span>Model</span><strong id="hp-model" class="mono">—</strong></div>
-              <div class="hp-row"><span>Kamera</span><strong id="hp-camera">—</strong></div>
-              <div class="hp-row"><span>Telegram bot</span><strong id="hp-bot">—</strong></div>
-              <div class="hp-row"><span>Baza</span><strong id="hp-db" class="mono">—</strong></div>
-              <div class="hp-row"><span>LAN URL</span><strong id="hp-lan" class="mono">—</strong></div>
+              <div class="hp-title" data-i18n="hp_title">Tizim holati</div>
+              <div class="hp-row"><span data-i18n="hp_llm">LLM</span><strong id="hp-llm">—</strong></div>
+              <div class="hp-row"><span data-i18n="hp_model">Model</span><strong id="hp-model" class="mono">—</strong></div>
+              <div class="hp-row"><span data-i18n="hp_camera">Kamera</span><strong id="hp-camera">—</strong></div>
+              <div class="hp-row"><span data-i18n="hp_bot">Telegram bot</span><strong id="hp-bot">—</strong></div>
+              <div class="hp-row"><span data-i18n="hp_db">Baza</span><strong id="hp-db" class="mono">—</strong></div>
+              <div class="hp-row"><span data-i18n="hp_lan">LAN URL</span><strong id="hp-lan" class="mono">—</strong></div>
             </div>
           </div>
         </div>
@@ -310,7 +310,7 @@
         } else {
           const host = String((health && health.host) || '');
           const isLan = /^https?:\/\//i.test(host) && !/127\.0\.0\.1|localhost/i.test(host);
-          const label = isLan ? 'LAN · Lokal AI' : t('status_offline');
+          const label = isLan ? t('status_lan') : t('status_offline');
           pill.innerHTML = `${icon(isLan ? 'wifi' : 'cpu', 14)}<span>${escapeHtml(label)}</span>`;
         }
       }

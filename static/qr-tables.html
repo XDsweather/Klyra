@@ -96,24 +96,24 @@
       <main id="main-content" class="page-content">
         <div class="page-header qr-no-print">
           <div>
-            <h2 class="page-title">Stol QR kodlari</h2>
-            <p class="page-subtitle">Har bir stol uchun QR kod yarating — mijoz skanerlab menyudan buyurtma beradi, stol band qiladi yoki ofitsant chaqiradi.</p>
+            <h2 class="page-title" data-i18n="qr_title">Stol QR kodlari</h2>
+            <p class="page-subtitle" data-i18n="qr_subtitle">Har bir stol uchun QR kod yarating — mijoz skanerlab menyudan buyurtma beradi, stol band qiladi yoki ofitsant chaqiradi.</p>
           </div>
-          <button type="button" id="qr-print-btn" class="btn">Chop etish</button>
+          <button type="button" id="qr-print-btn" class="btn" data-i18n="qr_print">Chop etish</button>
         </div>
 
         <section class="panel qr-no-print">
           <div class="panel-body">
             <form id="qr-gen-form" class="qr-controls">
               <div class="form-field">
-                <label class="form-label" for="qr-count">Stollar soni</label>
+                <label class="form-label" for="qr-count" data-i18n="qr_count">Stollar soni</label>
                 <input id="qr-count" type="number" class="form-input mono" min="1" max="50" value="6" />
               </div>
               <div class="form-field" style="width:auto;min-width:260px;flex:1;">
-                <label class="form-label" for="qr-base">Asosiy manzil (telefonlar uchun)</label>
+                <label class="form-label" for="qr-base" data-i18n="qr_base_url">Asosiy manzil (telefonlar uchun)</label>
                 <input id="qr-base" type="text" class="form-input mono" placeholder="http://192.168.1.10:8000" />
               </div>
-              <button type="submit" class="btn btn-primary">QR kodlarni yaratish</button>
+              <button type="submit" class="btn btn-primary" data-i18n="qr_generate">QR kodlarni yaratish</button>
             </form>
           </div>
         </section>
