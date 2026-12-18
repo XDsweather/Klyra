@@ -867,3 +867,258 @@
   background: var(--border-strong);
   transform: translateX(-50%);
 }
+
+/* Dashboard Real Inline AI Manager Chat + Telemetry */
+body.has-inline-chat .chat-fab,
+body.has-inline-chat .chat-drawer {
+  display: none !important;
+}
+
+.dash-chat-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: stretch;
+  margin-bottom: 18px;
+}
+
+.dchat-panel,
+.dfeed-panel {
+  display: flex;
+  flex-direction: column;
+  height: 460px;
+}
+
+.dchat-panel {
+  border-color: #0a0a0a;
+}
+
+.dfeed-header {
+  flex-shrink: 0;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dfeed-header .feed-toolbar {
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+
+.dfeed-header .filter-chip {
+  padding: 5px 10px;
+  font-size: 0.76rem;
+}
+
+.dfeed-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 14px;
+}
+
+.dfeed-body .feed-list {
+  max-height: none;
+  overflow: visible;
+}
+
+.dash-approvals-panel {
+  margin-bottom: 18px;
+}
+
+.dash-approvals-panel .approval-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+}
+
+.dchat-header {
+  flex-shrink: 0;
+}
+
+.dchat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--bg);
+}
+
+.dchat-msg {
+  display: flex;
+  flex-direction: column;
+  max-width: 86%;
+}
+
+.dchat-msg.is-user {
+  align-self: flex-end;
+}
+
+.dchat-msg.is-bot {
+  align-self: flex-start;
+}
+
+.dchat-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.dchat-msg.is-done .dchat-meta {
+  color: var(--ok-text);
+}
+
+.dchat-msg.is-blocked .dchat-meta {
+  color: var(--danger-text);
+}
+
+.dchat-msg.is-warn .dchat-meta {
+  color: var(--warn-text);
+}
+
+.dchat-bubble {
+  padding: 10px 13px;
+  border-radius: 6px;
+  font-size: 0.89rem;
+  line-height: 1.48;
+  overflow-wrap: break-word;
+}
+
+.dchat-msg.is-user .dchat-bubble {
+  background: #0a0a0a;
+  color: #ffffff;
+}
+
+.dchat-msg.is-bot .dchat-bubble {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+}
+
+.dchat-msg.is-blocked .dchat-bubble {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+
+.dchat-msg.is-warn .dchat-bubble {
+  background: var(--warn-soft);
+  border-color: var(--warn-border);
+  color: var(--warn-text);
+}
+
+.dchat-msg.is-pending .dchat-bubble {
+  color: var(--text-muted);
+}
+
+.dchat-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 6px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg);
+  flex-shrink: 0;
+}
+
+.dchat-chip {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.dchat-chip:hover {
+  border-color: #0a0a0a;
+  color: #0a0a0a;
+}
+
+.dchat-form {
+  display: flex;
+  gap: 8px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  flex-shrink: 0;
+}
+
+.dchat-input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+}
+
+.dchat-send {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.dchat-feed-compact {
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.dchat-feed-compact .feed-route {
+  font-size: 0.78rem;
+  gap: 4px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.dash-telemetry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  margin-bottom: 18px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.telemetry-item strong {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.telemetry-sep {
+  color: var(--border);
+}
+
+.telemetry-model.is-fallback strong {
+  color: var(--warn-text);
+}
+
+@media (max-width: 980px) {
+  .dash-chat-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dchat-panel,
+  .dfeed-panel {
+    height: 420px;
+  }
+}

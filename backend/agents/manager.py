@@ -82,13 +82,14 @@ class Manager:
         if classification and classification["agent"] in options:
             return classification["agent"]
         if t.owner and t.extra.get("internal"):
+            low = t.text.lower()
             for pattern, agent in [
-                (r"hisobot|отч[её]т", "reporter"),
-                (r"ombor|остаток|склад", "warehouse"),
+                (r"hisobot|tushum|отч[её]т", "reporter"),
+                (r"bazada|ombor|qoldiq|nechta\s+(?:mahsulot|taom|tovar)|(?:mahsulot|taom|tovar)\w*\s+(?:soni|nechta|qancha)|qancha\s+(?:mahsulot|taom|tovar)|jami\s+(?:mahsulot|taom|tovar)|остаток|остатки|склад|сколько\s+товар", "warehouse"),
                 (r"hujjat|архив|документ", "archive"),
                 (r"reklama|пост", "marketing"),
             ]:
-                if re.search(pattern, t.text.lower()):
+                if re.search(pattern, low):
                     return agent
         return "sales"
 

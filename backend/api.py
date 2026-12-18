@@ -321,9 +321,20 @@ async def decide(id: int, body: Choice):
 
 @app.post("/api/chat")
 async def chat(body: Chat):
-    owner = body.text.startswith("/")
+    low = body.text.lower()
+    is_slash = body.text.startswith("/")
+    is_owner_query = not is_slash and bool(
+        re.search(
+            r"bazada|ombor|qoldiq|nechta\s+(?:mahsulot|taom|tovar)|(?:mahsulot|taom|tovar)\w*\s+(?:soni|nechta|qancha)|"
+            r"qancha\s+(?:mahsulot|taom|tovar)|jami\s+(?:mahsulot|taom|tovar)|"
+            r"остаток|остатки|склад|сколько\s+товар|hisobot|bugungi\s+tushum|отч[её]т",
+            low,
+        )
+    )
+    owner = is_slash or is_owner_query
+    extra = {"internal": True} if is_owner_query else {}
     result = await app.state.manager.chat(
-        "web:" + body.session_id, body.text, owner, "owner" if owner else "staff"
+        "web:" + body.session_id, body.text, owner, "owner" if owner else "staff", extra
     )
     return {"reply": result["reply"], "task_id": result["task_id"]}
 

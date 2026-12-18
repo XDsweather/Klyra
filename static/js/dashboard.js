@@ -7,7 +7,9 @@
   let feedMap = new Map();
   let lastAfterId = 0;
   let paused = false;
-  let currentFilter = 'all';
+  let currentFilter = 'final';
+  const cmdSessionId = localStorage.getItem('klyra_chat_session') || `web-${Math.random().toString(36).slice(2, 8)}`;
+  localStorage.setItem('klyra_chat_session', cmdSessionId);
 
   function statusMeta(status) {
     switch (status) {
@@ -70,6 +72,9 @@
     const allRows = Array.from(feedMap.values()).sort((a, b) => a.id - b.id);
     const filtered = allRows.filter((row) => {
       if (currentFilter === 'issues') return row.status === 'failed' || row.status === 'blocked';
+      if (currentFilter === 'final') {
+        return row.status === 'done' || row.status === 'blocked' || row.status === 'needs_approval' || row.status === 'failed';
+      }
       return true;
     });
 
@@ -191,8 +196,12 @@
         const decision = btn.classList.contains('js-approve') ? 'approve' : 'reject';
         btn.disabled = true;
         try {
-          await api.decideApproval(id, decision);
-          showToast(decision === 'approve' ? t('approval_approved') : t('approval_rejected'), decision === 'approve' ? 'ok' : 'warn');
+          const res = await api.decideApproval(id, decision);
+          if (res && res.ok === false) {
+            showToast("Bu so‘rov endi faol emas (ma’lumot o‘zgargan yoki hal qilingan).", 'warn');
+          } else {
+            showToast(decision === 'approve' ? t('approval_approved') : t('approval_rejected'), decision === 'approve' ? 'ok' : 'warn');
+          }
           await Promise.all([pollFeed(), loadSidePanels()]);
         } catch (err) {
           showToast(err.message, 'danger');
@@ -205,6 +214,7 @@
   function renderAlerts(items) {
     const listEl = document.getElementById('alerts-list');
     const countEl = document.getElementById('alerts-count');
+    if (!listEl) return;
     const rows = Array.isArray(items) ? items : [];
     if (countEl) countEl.textContent = String(rows.length);
 
@@ -382,7 +392,117 @@
     } catch (_) {}
   }
 
+  function appendChatMsg({ role, text, route, ms, kind }) {
+    const list = document.getElementById('dchat-messages');
+    if (!list) return null;
+    const wrap = document.createElement('div');
+    wrap.className = `dchat-msg ${role === 'user' ? 'is-user' : 'is-bot'}${kind ? ' is-' + kind : ''}`;
+    const metaHtml = role === 'user'
+      ? ''
+      : `<div class="dchat-meta"><span>${escapeHtml(route || 'Menejer')}</span>${ms ? `<span class="mono">${escapeHtml(formatMs(ms))}</span>` : ''}</div>`;
+    wrap.innerHTML = `${metaHtml}<div class="dchat-bubble">${escapeHtml(text || '').replace(/\n/g, '<br/>')}</div>`;
+    list.appendChild(wrap);
+    list.scrollTop = list.scrollHeight;
+    return wrap;
+  }
+
+  async function runCmdChat(text) {
+    const input = document.getElementById('dash-cmd-input');
+    const btn = document.getElementById('dash-cmd-send');
+    const clean = String(text || '').trim();
+    if (!clean) return;
+    if (input) input.value = '';
+    if (btn) btn.disabled = true;
+    appendChatMsg({ role: 'user', text: clean });
+    const pendingEl = appendChatMsg({ role: 'bot', route: 'Menejer', text: 'Tekshirilmoqda…', kind: 'pending' });
+    const t0 = performance.now();
+    try {
+      const res = await api.chat(cmdSessionId, clean);
+      await Promise.all([pollFeed(), loadSidePanels()]);
+      const taskRow = res && res.task_id ? feedMap.get(res.task_id) : null;
+      const elapsed = taskRow && taskRow.ms ? taskRow.ms : Math.round(performance.now() - t0);
+      let routeLabel = 'Menejer → Agent';
+      let kind = 'done';
+      if (taskRow) {
+        const from = getAgentMeta(taskRow.from_agent).label;
+        const to = getAgentMeta(taskRow.to_agent).label;
+        routeLabel = `${from} → ${to}`;
+        if (taskRow.status === 'blocked') {
+          routeLabel = `${to} · Bloklandi`;
+          kind = 'blocked';
+        } else if (taskRow.status === 'failed') {
+          kind = 'blocked';
+        } else if (taskRow.status === 'needs_approval') {
+          routeLabel += ' · Tasdiq kerak';
+          kind = 'warn';
+        }
+      } else if (/bajara olmayman|не могу выполнить|blok/i.test(res.reply || '')) {
+        routeLabel = 'Qo‘riqchi · Bloklandi';
+        kind = 'blocked';
+      }
+      if (pendingEl) pendingEl.remove();
+      appendChatMsg({ role: 'bot', route: routeLabel, text: res.reply || '—', ms: elapsed, kind });
+    } catch (err) {
+      if (pendingEl) pendingEl.remove();
+      appendChatMsg({ role: 'bot', route: 'Xatolik', text: err.message || 'Server javob bermadi', kind: 'blocked' });
+    } finally {
+      if (btn) btn.disabled = false;
+      if (input) input.focus();
+    }
+  }
+
+  function bindCommandBar() {
+    const form = document.getElementById('dash-cmd-form');
+    const input = document.getElementById('dash-cmd-input');
+    const clearBtn = document.getElementById('dchat-clear-btn');
+    if (form && input) {
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        runCmdChat(input.value);
+      });
+    }
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        const list = document.getElementById('dchat-messages');
+        if (list) {
+          list.innerHTML = `<div class="dchat-msg is-bot"><div class="dchat-meta"><span>Menejer</span></div><div class="dchat-bubble">Suhbat tozalandi. Yangi savol yozishingiz mumkin.</div></div>`;
+        }
+      });
+    }
+    document.querySelectorAll('.js-cmd-chat').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const msg = chip.getAttribute('data-msg') || '';
+        runCmdChat(msg);
+      });
+    });
+    document.querySelectorAll('.js-cmd-sim').forEach((chip) => {
+      chip.addEventListener('click', async () => {
+        const simType = chip.getAttribute('data-sim');
+        chip.disabled = true;
+        appendChatMsg({ role: 'user', text: 'Kamera sinovi: kaskasiz' });
+        const pendingEl = appendChatMsg({ role: 'bot', route: 'Kamera → Ombor', text: 'Hodisa yuborilmoqda…', kind: 'pending' });
+        try {
+          const res = await api.demoSimulate(simType);
+          await Promise.all([pollFeed(), loadSidePanels()]);
+          if (pendingEl) pendingEl.remove();
+          appendChatMsg({
+            role: 'bot',
+            route: 'Kamera → Menejer → Ombor',
+            text: (res && res.reply) || 'Kamera ogohlantirishi yaratildi.',
+            kind: 'warn',
+          });
+        } catch (err) {
+          if (pendingEl) pendingEl.remove();
+          appendChatMsg({ role: 'bot', route: 'Kamera', text: err.message || 'Xatolik', kind: 'blocked' });
+        } finally {
+          chip.disabled = false;
+        }
+      });
+    });
+  }
+
   function bindControls() {
+    bindCommandBar();
     document.querySelectorAll('.filter-chip').forEach((chip) => {
       chip.addEventListener('click', () => {
         currentFilter = chip.getAttribute('data-filter') || 'all';
