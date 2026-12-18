@@ -94,9 +94,31 @@ def payroll():
             f"Qoʻlga {money(r['net'])} soʻm. [ish_haqi · 2026-11]",True)
 
 
+def period_sales(slug, lo, hi):
+    shop = slug == "libosxona"
+    table = "cheklar" if shop else "fakturalar"
+    condition = "" if shop else " AND boshlangich_qoldiq IN (0,'f') AND sana>='2026-01-01'"
+    data = select(slug, "SELECT count(*) n, sum(jami) total, min(sana) first, max(sana) last FROM "
+                  + table + " WHERE sana >= ? AND sana <= ?" + condition, (lo, hi+"~"))[0]
+    if not data["n"]:
+        return "Bu davr uchun demo bazasida yozuv yoʻq. Boshqa davrni ayting.",False
+    kind = "chek" if shop else "faktura"
+    note = "" if shop else " Bu fakturalar summasi. Haqiqiy tushum toʻlov sanasiga bogʻliq."
+    return (f"{data['first']} dan {data['last']} gacha {money(data['n'])} ta {kind} topdim. "
+            f"Jami {money(data['total'])} soʻm.{note} [{table} · sana, jami]", True)
+
+
 def plan(task, slug):
     text = security.norm(task.text)
     org = task.org
+    if task.role=="owner" and re.search("savdo|sotuv|sotildi|sotdik|aylanma|oborot",text):
+        from .finder import period
+        from datetime import date
+        from ..tools.load_demo import DEMOS
+        lo,hi = period(text.replace("oktyabr","oktabr").replace("sentyabr","sentabr"),
+                       date.fromisoformat(DEMOS[slug][3]))
+        if lo:
+            return [("reporter",lambda:period_sales(slug,lo,hi))],lambda _: "Savdo hisoboti"
     if slug=="demoplast" and re.search(r"suv\s*tarmoq|c02",text):
         qty = re.search(r"\b(\d{1,6})\s*(?:metr|m\b)",text)
         amount = int(qty[1]) if qty else 500

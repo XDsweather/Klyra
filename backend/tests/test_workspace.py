@@ -192,3 +192,32 @@ def test_pg_when_configured(site):
         db.initialize()
         assert db.rows("SELECT 1 n")[0]["n"]==1
         assert db.rows("SELECT extname FROM pg_extension WHERE extname='vector'")
+
+def test_period_sales(client):
+    from backend.agents.finder import period
+    from datetime import date
+    assert period("9–11 dekabr",date(2026,12,15))==("2026-12-09","2026-12-11")
+    assert "20 638 663 528" in chat(client,"2026-yilda savdo qancha?")
+    assert "yoʻq" in chat(client,"2024-yilda savdo qancha?")
+    choose(client,"zarnur")
+    assert "653 984 432 500" in chat(client,"2026-yilgi savdo qancha?")
+    choose(client,"libosxona")
+    assert "1 672 660 000" in chat(client,"2026-yil 1-oktabrdan 17-dekabrgacha qancha sotdik?")
+
+
+def test_public_site():
+    from backend.tools.public_site import app
+    with TestClient(app) as public:
+        for url in ("/","/shop/","/pitch/","/shop/catalog.json","/pitch/vendor/fonts/fonts.css"):
+            assert public.get(url).is_success
+        for url in ("/api/me","/api/business","/docs","/backend/.env","/data/demo/zarnur.zip","/index.html"):
+            assert public.get(url).status_code==404
+        assert public.post("/api/demo/login").status_code==405
+
+
+def test_pairing_code():
+    from backend.tools.telegram_setup import start_sender
+    msg={"text":"/start","date":20,"from":{"id":5},"chat":{"id":5,"type":"private"}}
+    assert start_sender({"message":msg},5,"demo","b27a") is None
+    msg["text"]="/start b27a"
+    assert start_sender({"message":msg},5,"demo","b27a")==5

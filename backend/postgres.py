@@ -24,7 +24,7 @@ class Insert:
 class Postgres:
     def __init__(self, dsn):
         import psycopg
-        self.conn = psycopg.connect(dsn, row_factory=row_factory, connect_timeout=5)
+        self.conn = psycopg.connect(dsn, row_factory=row_factory, connect_timeout=5, prepare_threshold=None)
 
     def __enter__(self):
         self.conn.__enter__()
@@ -50,12 +50,12 @@ class Postgres:
         ))) and "RETURNING " not in sql
         if returning:
             sql += " RETURNING id"
-        cursor = self.conn.execute(sql.replace("?", "%s"), params)
+        cursor = self.conn.execute(sql.replace("%", "%%").replace("?", "%s"), params)
         return Insert(cursor) if returning else cursor
 
     def executemany(self, sql, params):
         with self.conn.cursor() as cur:
-            cur.executemany(sql.replace("?", "%s"), params)
+            cur.executemany(sql.replace("%", "%%").replace("?", "%s"), params)
 
 
 def index_vectors(con, did):

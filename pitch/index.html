@@ -1,36 +1,72 @@
-<!DOCTYPE html>
-<html lang="uz">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#ffffff" />
-  <title>Klyra Business — Taqdimot (Pitch)</title>
-  <link rel="stylesheet" href="./style.css" />
-</head>
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Klyra Business · Navoiy AI Challenge</title>
+<link rel="stylesheet" href="./style.css"></head>
 <body>
-  <main id="deck" class="deck" aria-label="Klyra Business Taqdimoti"></main>
-
-  <nav id="progress-dots" class="progress-dots" aria-label="Slaydlar navigatsiyasi"></nav>
-
-  <div class="hud-bottom">
-    <div id="slide-counter" class="slide-counter">01 / 14</div>
-    <div class="hud-actions">
-      <button type="button" id="prev-slide-btn" class="hud-btn" aria-label="Oldingi slayd">
-        <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#arrow-left"/></svg>
-      </button>
-      <button type="button" id="next-slide-btn" class="hud-btn" aria-label="Keyingi slayd">
-        <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#arrow-right"/></svg>
-      </button>
-      <button type="button" id="fullscreen-btn" class="hud-btn" aria-label="To'liq ekran (F)">
-        <svg class="ic" width="15" height="15" aria-hidden="true"><use href="vendor/icons.svg#maximize-2"/></svg>
-        <span>F</span>
-      </button>
-    </div>
-  </div>
-
-  <script src="./vendor/icons-inline.js"></script>
-  <script src="./vendor/qrcode.min.js"></script>
-  <script src="./content.js"></script>
-  <script src="./app.js"></script>
-</body>
-</html>
+<header><b><i>K</i> Klyra</b><span id="section">Navoiy AI Challenge</span><button id="time" title="Taymerni boshlash yoki toʻxtatish">▷ 05:00</button></header>
+<main id="deck" aria-live="polite">
+<section class="cover">
+<h1>Klyra Business</h1>
+<p>Biznes egasiga oʻzbekcha javob beradigan mahalliy AI yordamchi</p>
+</section>
+<section hidden>
+<h2>500 metr quvurni nasiyaga beramizmi?</h2>
+<p>«Suv Tarmoq» 45 kun muhlat soʻradi. Savdo boʻlimiga javob berishdan oldin uchta manbani tekshirish kerak.</p>
+<dl>
+<dt>Ombor</dt><dd>110 mm quvurdan qancha qoldi?</dd>
+<dt>Buxgalteriya</dt><dd>Mijoz avvalgi hisoblarni vaqtida toʻlaganmi?</dd>
+<dt>Arxiv</dt><dd>Direktor qanday toʻlov shartini belgilagan?</dd>
+</dl>
+<small>Demoplast Navoiy · 2026-yil 14-dekabrdagi demo buyurtma</small>
+</section>
+<section hidden>
+<h2>Quvur yetarli. Avval toʻliq toʻlovni oling.</h2>
+<div class="split">
+<div><strong>6,28 <em>baravar</em></strong><p>Muddati oʻtgan qarz belgilangan limitdan shuncha katta.</p></div>
+<figure><figcaption>Muddati oʻtgan qarz <b>313 757 000 soʻm</b></figcaption><div class="bar debt"></div>
+<figcaption>Limit <b>50 000 000 soʻm</b></figcaption><div class="bar cap"></div></figure>
+</div>
+<p>Omborda 4 783 metr bor. Direktor 10-dekabrda faqat oldindan toʻlash sharti bilan sotishga ruxsat bergan.</p>
+<small>Demoplast · C02 qarz jadvali, P05 qoldigʻi va direktor xati · 15.12.2026</small>
+</section>
+<section hidden>
+<h2>Har bir raqamni tekshirish mumkin</h2>
+<dl><dt>Bosh agent</dt><dd>Savolni ajratadi va zarur tekshiruvlarni mutaxassis agentlarga taqsimlaydi.</dd>
+<dt>Uchta agent</dt><dd>Savdo agenti qarzni hisoblaydi, ombor agenti qoldiqni sanaydi, arxiv agenti xatni topadi.</dd>
+<dt>Biznes egasi</dt><dd>Javobdagi manbalarni tekshiradi va yakuniy qarorni oʻzi qabul qiladi.</dd></dl>
+<small>Demo hisoblarini SQL bajaradi. Agentlar jurnalida qaysi model yoki qoida ishlagani koʻrinadi.</small>
+</section>
+<section hidden>
+<h2>Zavod va doʻkonda savollar farq qiladi</h2>
+<div class="pair">
+<article><h3>Zarnur Industrial</h3><p>«BQTga 60 kun muhlat bersak boʻladimi?»</p><b>Qarz limitdan 92 628 900 soʻmga oshgan.</b><p>Shartnoma boʻyicha direktorning yozma ruxsati kerak.</p></article>
+<article><h3>Libosxona</h3><p>«Qora Arktika kurtkasi L oʻlchamda qayerda bor?»</p><b>Markazda 3 ta, Zarafshonda 1 ta bor.</b><p>Karmanada qolmagan. Chegirma bilan narxi 552 000 soʻm.</p></article>
+</div>
+<small>Demo manbalari · K053 va 053/26-ZIG shartnomasi, 15-dekabr · K-001-QORA-L va AK-03 aksiyasi, 17-dekabr</small>
+</section>
+<section hidden>
+<h2>Klyrani nimasi bilan tanlashadi?</h2>
+<p>Biz oʻzbekcha gapiradigan, hujjatlarini oʻz kompyuterida saqlaydigan kichik biznesga eʼtibor qaratdik.</p>
+<dl>
+<dt><a href="https://www.odoo.com/documentation/19.0/applications/productivity/ai/agents.html" target="_blank" rel="noopener">Odoo AI ↗</a></dt><dd>Agentga manbalar va bajarishi mumkin boʻlgan amallarni biriktiradi.</dd>
+<dt><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/knowledge-add-sharepoint" target="_blank" rel="noopener">Copilot Studio ↗</a></dt><dd>SharePoint hujjatlarini bilim manbasi sifatida ulaydi.</dd>
+<dt>Klyra</dt><dd>Bitta kompyuterda oʻzbekcha ovoz, mahalliy fayllar va qarz limitini tekshirishni birlashtiradi.</dd>
+</dl>
+</section>
+<section hidden>
+<h2>Egasi qaysi amalni tasdiqlashini tanlaydi</h2>
+<dl><dt>Oflayn rejim</dt><dd>Hujjatlar, ovoz va savol-javob shu kompyuterda qayta ishlanadi. Telegram alohida ulanadi.</dd>
+<dt>Ruxsatlar</dt><dd>Xodim egasiga tegishli fayllarni ocholmaydi, qoldiqni oʻzgartira olmaydi va postni tasdiqlamaydi.</dd>
+<dt>Qoralama</dt><dd>Marketing agenti matnni tayyorlaydi. Demo ijtimoiy tarmoqlarga hech narsa joylamaydi.</dd></dl>
+</section>
+<section hidden class="close">
+<h2>Ikki haftalik sinov uchun hamkor izlayapmiz</h2>
+<p>Bitta korxonada 20 ta odatiy savolni avval xodim bilan, keyin Klyra yordamida tekshiramiz.</p>
+<dl><dt>Vaqt</dt><dd>Toʻgʻri javob topishga qancha vaqt ketdi?</dd>
+<dt>Aniqlik</dt><dd>Nechta raqam va hujjatni manbasi bilan tasdiqlash mumkin?</dd>
+<dt>Narx</dt><dd>Korxona bunday yordam uchun qancha toʻlashga tayyor?</dd></dl>
+<small><a href="https://clyra.zyronlab.org/" target="_blank" rel="noopener">clyra.zyronlab.org ↗</a></small>
+</section>
+</main>
+<footer><span id="page"></span><nav aria-label="Slaydlar"></nav><div><button id="prev" aria-label="Oldingi slayd">←</button><button id="next" aria-label="Keyingi slayd">→</button><button id="full" aria-label="Toʻliq ekran">⛶</button></div></footer>
+<script src="./content.js"></script><script src="./app.js"></script></body></html>

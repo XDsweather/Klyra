@@ -19,6 +19,10 @@ for name in ["shop.css", "shop.js", "catalog.json"]:
 for name in ["app.js", "style.css", "content.js"]:
     FILES["/pitch/"+name] = ROOT/"pitch"/name
 
+for name, file in list(FILES.items()):
+    if name.startswith("/vendor/fonts/"):
+        FILES["/pitch"+name] = file
+
 app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
 
 @app.api_route("/{resource:path}", methods=["GET", "HEAD"])

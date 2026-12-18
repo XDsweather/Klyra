@@ -108,3 +108,11 @@ Mac’dagi sinov muhiti metadata qiymatlari va Windows uchun alohida belgilangan
 | [colorama](https://pypi.org/project/colorama/0.4.6/) | 0.4.6 | BSD-3-Clause | Windows terminali |
 | [torch Windows](https://pytorch.org/get-started/previous-versions/) | 2.11.0, CUDA build +cu128 | BSD-3-Clause va PyTorch bildirishnomalari | YOLO, Windows CUDA yoki CPU |
 | [torchvision Windows](https://pytorch.org/get-started/previous-versions/) | 0.26.0, CUDA build +cu128 | BSD-3-Clause | Windows tasvir operatorlari |
+
+
+## Windows demo va oʻzbekcha ovoz
+
+* [OvozAI STT](https://huggingface.co/ali10x/ovoz-stt-v1-220m) va [OvozAI TTS](https://huggingface.co/ali10x/ovoz-tts-v1) · Apache-2.0. Model va frontend mualliflari huquqlari saqlanadi. GigaAM uchun MIT matni ham backend/models/voice papkasida. Aniq reviziyalar va SHA-256 qiymatlari backend/tools/voice_setup.py faylida.
+* Windows nashrida CPython 3.12.10 x64 va ONNX Runtime bor. Kutubxonalar litsenziyalari Python tarqatmasi hamda paketlar yonida saqlanadi. Windows ZIP ichida Ollama, Qwen va kamera vaznlari yoʻq.
+* Manrope va JetBrains Mono shriftlari mahalliy fayllardan yuklanadi. [Manrope](https://github.com/sharanda/manrope) va [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) · SIL Open Font License.
+* Loyiha MIT litsenziyasi uchinchi tomon kodi, modellar va berilgan hakaton maʼlumotlari uchun alohida shartlarni almashtirmaydi.

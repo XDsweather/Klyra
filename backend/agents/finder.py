@@ -35,6 +35,9 @@ def period(text,today):
     for match in matches:
         day = match[1]
         keys.append(f"{year}-{MONTHS.index(match[2])+1:02d}"+(f"-{int(day):02d}" if day else ""))
+    span=re.search(r"\b(\d{1,2})\s*(?:dan|[-–])\s*(\d{1,2})\s*[- ]?("+"|".join(MONTHS)+")", text)
+    if span:
+        keys.extend(f"{year}-{MONTHS.index(span[3])+1:02d}-{int(day):02d}" for day in span.group(1,2))
     if keys:
         return min(keys), max(keys)
     return (str(year),str(year)) if years else ("","")
@@ -52,8 +55,8 @@ def find_documents(org,role,query):
         FROM documents d WHERE d.org_id=? ORDER BY d.id DESC""",org)
     hits=[]
     searchwords=[w for w in re.findall("[a-z]+",text) if len(w)>2 and
-                 not w.startswith(tuple(MONTHS)+tuple(TYPES)+("top","ber","izla","qidir","hujjat","fayl",
-                 "arxiv","uchun","shu","davr","oy","yil","menga","orasida","dan","gacha","dagi","klyra","otgan","kerak","hamma","barcha","chiqar","korsat","bugun","kecha"))]
+                 not w.startswith(tuple(MONTHS)+tuple(TYPES)+("top","ber","izla","klira","iltimos","yubor","shuni","menga","oqib","qani","chiq","qidir","hujjat","fayl",
+                 "arxiv","uchun","shu","period","oralig","davr","oy","yil","menga","orasida","dan","gacha","dagi","klyra","otgan","kerak","hamma","barcha","chiqar","korsat","bugun","kecha"))]
     for doc in docs:
         if role not in json.loads(doc["access_roles_json"]):
             continue
