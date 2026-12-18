@@ -71,17 +71,53 @@ Veb-panel paroli egaga tegishli. Veb-chatda `/` bilan boshlangan buyruqlar egaga
 
 ```text
 Klyra/
-├── start.bat / start.command / start.sh   # Asosiy ishga tushirish
-├── scripts/                               # Yordamchi skriptlar (offline, reset, GPU, Telegram)
-├── backend/                               # FastAPI backend, agentlar, modellar, testlar
-│   ├── agents/                            # Savdo, ombor, marketing, arxiv, hisobot, kamera
-│   ├── models/                            # Mahalliy YOLO modellari va ollama-lock.json
-│   ├── tools/                             # Yordamchi CLI va benchmark vositalari
-│   └── tests/                             # Avtomatlashtirilgan va smoke testlar
-├── static/                                # Boshqaruv paneli (dashboard)
-├── pitch/                                 # Taqdimot (offline tayyor)
-├── data/                                  # Demo Excel va arxiv DOCX fayllar
-└── docs/                                  # Texnik qaydlar, litsenziyalar va benchmarklar
+├── .gitignore
+├── README.md
+├── requirements.txt
+├── start.bat / start.command / start.sh       # Asosiy ishga tushirish skriptlari
+├── backend/                                   # FastAPI backend, agentlar, modellar, testlar
+│   ├── api.py                                 # Asosiy FastAPI endpointlar
+│   ├── bot.py                                 # Telegram bot integratsiyasi
+│   ├── camera_worker.py                       # Kamera va YOLO/PPE kuzatuvchisi
+│   ├── config.py                              # Sozlamalar va konfiguratsiya
+│   ├── db.py                                  # SQLite ma'lumotlar bazasi
+│   ├── demo.py                                # Demo ma'lumotlar va rejim
+│   ├── eventbus.py                            # Hodisalar oqimi (event bus)
+│   ├── launch.py                              # Serverni ishga tushirish
+│   ├── llm.py                                 # Lokal (Ollama) va bulutli LLM integratsiyasi
+│   ├── network.py                             # Tarmoq va port yordamchilari
+│   ├── onboarding.py                          # Biznesni ro'yxatdan o'tkazish va import
+│   ├── org_chart.yaml                         # Agentlar tuzilmasi
+│   ├── schema.sql                             # Ma'lumotlar bazasi sxemasi
+│   ├── security.py                            # Xavfsizlik va prompt injection himoyasi
+│   ├── seed.py                                # Boshlang'ich ma'lumotlarni yuklash
+│   ├── supabase_sync.py                       # Supabase sinxronizatsiyasi
+│   ├── agents/                                # Savdo, ombor, marketing, arxiv, hisobot, kamera agentlari
+│   ├── models/                                # Mahalliy YOLO modellari (yolov8n.pt, ppe.pt) va ollama-lock.json
+│   ├── runtime/                               # Mahalliy SQLite baza va yuklangan hujjatlar (gitga kirmaydi)
+│   ├── snapshots/                             # Kamera suratlari (gitga kirmaydi)
+│   ├── tests/                                 # Avtomatlashtirilgan va smoke testlar
+│   └── tools/                                 # Yordamchi CLI, GPU va benchmark vositalari
+├── static/                                    # Boshqaruv paneli (frontend)
+│   ├── index.html                             # Asosiy dashboard
+│   ├── welcome.html                           # Kirish / tanishuv sahifasi
+│   ├── onboarding.html                        # Biznesni ulash sahifasi
+│   ├── agents.html                            # Agentlar sahifasi
+│   ├── archive.html                           # Hujjatlar arxivi
+│   ├── qr-tables.html / table.html            # QR stollar boshqaruvi va menyu
+│   ├── settings.html                          # Sozlamalar
+│   ├── tariffs.html                           # Tariflar
+│   ├── assets/                                # Rasmlar va logotip
+│   ├── css/                                   # Uslublar (base, pages, tokens, welcome)
+│   ├── js/                                    # Frontend mantiq (api, dashboard, i18n, shell va b.)
+│   └── vendor/                                # Lokal shriftlar, ikonkalar va QR kutubxonasi
+├── pitch/                                     # Taqdimot sahifasi (offline tayyor)
+│   ├── index.html / app.js / content.js / style.css
+│   └── vendor/                                # Lokal shriftlar, ikonkalar va QR kutubxonasi
+├── data/                                      # Demo ma'lumotlar (Excel) va arxiv DOCX fayllar
+│   └── archive/                               # Namunaviy buyruq, shartnoma va qoidalar
+├── docs/                                      # Texnik qaydlar, litsenziyalar va test hisobotlari
+└── scripts/                                   # Yordamchi skriptlar (offline, reset, GPU, Telegram)
 ```
 
 ## Tekshirish
