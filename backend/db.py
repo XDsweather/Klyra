@@ -58,6 +58,42 @@ def business() -> dict:
     return result[0] if result else {}
 
 
+def update_business(org: int, name: str, kind: str, tone: str, hours: str) -> dict:
+    with connection(True) as con:
+        row = con.execute(
+            "UPDATE business SET name=?,type=?,tone=?,hours=? WHERE id=? AND active=1 "
+            "RETURNING id,name,type,tone,hours,language",
+            (name, kind, tone, hours, org),
+        ).fetchone()
+        if not row:
+            raise ValueError("Inactive business")
+        return dict(row)
+
+
+def add_product(org: int, name: str, category: str, price: int, stock: int, description: str = "") -> dict:
+    with connection(True) as con:
+        if not con.execute("SELECT 1 FROM business WHERE id=? AND active=1", (org,)).fetchone():
+            raise ValueError("Inactive business")
+        pid = con.execute(
+            "INSERT INTO products(business_id,name,category,price,stock,attributes_json) VALUES(?,?,?,?,?,?)",
+            (org, name, category, price, stock, pack({"description": description})),
+        ).lastrowid
+        con.execute(
+            "INSERT INTO inventory_ledger VALUES(NULL,?,?,?,?)",
+            (pid, stock, "manual add", now()),
+        )
+        return dict(
+            id=pid,
+            business_id=org,
+            name=name,
+            category=category,
+            price=price,
+            stock=stock,
+            low_stock_threshold=3,
+            description=description,
+        )
+
+
 def profile(org: int) -> dict:
     return json.loads(rows("SELECT profile_json FROM business WHERE id=?", org)[0]["profile_json"])
 
@@ -213,6 +249,17 @@ def orders(org: int, limit: int) -> list[dict]:
     for r in data:
         r["items"] = json.loads(r.pop("items_json"))
     return data
+
+
+def set_order_status(org: int, order_id: int, status: str) -> bool:
+    if status not in ("confirmed", "done", "cancelled"):
+        raise ValueError("Invalid order status")
+    with connection(True) as con:
+        cur = con.execute(
+            "UPDATE orders SET status=? WHERE id=? AND business_id=? AND status!='cancelled'",
+            (status, order_id, org),
+        )
+        return cur.rowcount > 0
 
 
 def log(

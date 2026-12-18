@@ -181,6 +181,31 @@ class Choice(BaseModel):
     decision: Literal["approve", "reject"]
 
 
+class OrderStatusUpdate(BaseModel):
+    status: Literal["confirmed", "done", "cancelled"]
+
+
+class ProductCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    name: str = Field(min_length=1, max_length=120)
+    category: str = Field(min_length=1, max_length=120)
+    price: int = Field(ge=0, le=10**12)
+    stock: int = Field(ge=0, le=10**7)
+    description: str = Field("", max_length=600)
+
+
+class ProductStockDelta(BaseModel):
+    delta: int = Field(ge=-100000, le=100000)
+
+
+class BusinessProfileUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    name: str = Field(min_length=2, max_length=120)
+    type: str = Field(min_length=2, max_length=120)
+    tone: str = Field(min_length=2, max_length=120)
+    hours: str = Field(min_length=3, max_length=120)
+
+
 class Chat(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     session_id: str = Field(min_length=1, max_length=128)
@@ -284,6 +309,15 @@ async def business():
     return db.business()
 
 
+@app.post("/api/business/profile")
+async def update_business_profile(body: BusinessProfileUpdate):
+    try:
+        updated = db.update_business(oid(), body.name, body.type, body.tone, body.hours)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return {"ok": True, "business": updated}
+
+
 @app.get("/api/demo/metrics")
 async def demo_metrics():
     return {**db.metrics(oid()), **llm.runtime()}
@@ -307,6 +341,63 @@ async def alerts(limit: int = Query(20, ge=1, le=500)):
 @app.get("/api/orders")
 async def orders(limit: int = Query(20, ge=1, le=500)):
     return db.orders(oid(), limit)
+
+
+@app.post("/api/orders/{id}/status")
+async def update_order_status(id: int, body: OrderStatusUpdate):
+    ok = 0 < id < 2**63 and db.set_order_status(oid(), id, body.status)
+    return {"ok": ok, "status": body.status}
+
+
+@app.get("/api/products")
+async def products():
+    return db.products(oid())
+
+
+@app.post("/api/products")
+async def create_product(body: ProductCreate):
+    try:
+        item = db.add_product(oid(), body.name, body.category, body.price, body.stock, body.description)
+    except Exception as exc:
+        raise HTTPException(422, "Mahsulot qo‘shib bo‘lmadi (nomi takrorlangan bo‘lishi mumkin)") from exc
+    return {"ok": True, "product": item}
+
+
+@app.post("/api/products/{pid}/stock")
+async def adjust_product_stock(pid: int, body: ProductStockDelta):
+    org = oid()
+    found = [p for p in db.products(org) if p["id"] == pid]
+    if not found:
+        raise HTTPException(404, "Mahsulot topilmadi")
+    cur = found[0]
+    new_stock = max(0, int(cur["stock"]) + body.delta)
+    try:
+        updated = db.adjust(org, pid, cur["stock"], new_stock)
+    except ValueError as exc:
+        raise HTTPException(409, "Qoldiq o‘zgardi, qayta urining") from exc
+    return {"ok": True, "product": {"id": pid, **updated}}
+
+
+@app.get("/api/products/template.xlsx")
+async def product_template():
+    import io
+
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Catalog"
+    ws.append(["name", "category", "price", "stock", "description"])
+    ws.append(["Namuna mahsulot 1", "Kategoriya", 50000, 10, "Qisqa tavsif"])
+    ws.append(["Namuna mahsulot 2", "Kategoriya", 120000, 3, "Kam qoldiq namunasi"])
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return Response(
+        buf.getvalue(),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="klyra_katalog_namuna.xlsx"'},
+    )
 
 
 @app.get("/api/approvals")

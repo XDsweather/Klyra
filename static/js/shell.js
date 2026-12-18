@@ -59,9 +59,7 @@
       sidebar.innerHTML = `
         <div class="brand">
           <div class="brand-mark" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path d="M5 4v16M5 12l8-8M9.5 11.5L18 20" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+            <img src="./assets/logo.jpg" alt="Klyra" />
           </div>
           <div class="brand-text">
             <div class="brand-name" translate="no">Klyra Business</div>
@@ -122,9 +120,19 @@
         </div>
         <div class="topbar-right">
           <span id="hdr-ai-pill" class="ai-status-pill">Offline · Lokal AI</span>
-          <button type="button" id="hdr-health-btn" class="health-dot-btn" title="LLM: ... · Kamera: ... · Bot: ..." aria-label="Tizim holati">
-            <span id="hdr-health-dot" class="health-dot"></span>
-          </button>
+          <div class="health-wrap">
+            <button type="button" id="hdr-health-btn" class="health-dot-btn" title="Tizim holati" aria-label="Tizim holati" aria-expanded="false" aria-controls="hdr-health-popover">
+              <span id="hdr-health-dot" class="health-dot"></span>
+            </button>
+            <div id="hdr-health-popover" class="health-popover" role="region" aria-label="Tizim holati" hidden>
+              <div class="hp-title">Tizim holati</div>
+              <div class="hp-row"><span>LLM</span><strong id="hp-llm">—</strong></div>
+              <div class="hp-row"><span>Model</span><strong id="hp-model" class="mono">—</strong></div>
+              <div class="hp-row"><span>Kamera</span><strong id="hp-camera">—</strong></div>
+              <div class="hp-row"><span>Telegram bot</span><strong id="hp-bot">—</strong></div>
+              <div class="hp-row"><span>Baza</span><strong id="hp-db" class="mono">—</strong></div>
+            </div>
+          </div>
         </div>
       `;
 
@@ -138,6 +146,29 @@
         backdrop.addEventListener('click', () => {
           sidebar.classList.remove('is-open');
           backdrop.classList.remove('is-open');
+        });
+      }
+
+      const healthBtn = document.getElementById('hdr-health-btn');
+      const healthPop = document.getElementById('hdr-health-popover');
+      if (healthBtn && healthPop) {
+        healthBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const willOpen = healthPop.hidden;
+          healthPop.hidden = !willOpen;
+          healthBtn.setAttribute('aria-expanded', String(willOpen));
+        });
+        document.addEventListener('click', (e) => {
+          if (!healthPop.hidden && !healthPop.contains(e.target) && e.target !== healthBtn) {
+            healthPop.hidden = true;
+            healthBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && !healthPop.hidden) {
+            healthPop.hidden = true;
+            healthBtn.setAttribute('aria-expanded', 'false');
+          }
         });
       }
     }
@@ -246,10 +277,11 @@
     }
 
     try {
-      const [biz, settings, health] = await Promise.all([
+      const [biz, settings, health, dbStatus] = await Promise.all([
         api.getBusiness().catch(() => null),
         api.getSettings().catch(() => null),
         api.getHealth().catch(() => null),
+        api.getDbStatus().catch(() => null),
       ]);
 
       if (biz) {
@@ -313,6 +345,17 @@
           else if (isFallback) dot.classList.add('is-warn');
           else if (health.llm === 'ok' && health.camera === 'ok' && health.bot === 'ok') dot.classList.add('is-ok');
           else if (health.llm === 'ok') dot.classList.add('is-warn');
+        }
+        const setHp = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = val;
+        };
+        setHp('hp-llm', health.llm === 'ok' ? 'Faol' : (isFallback ? 'Zaxira rejimi' : 'O‘chiq'));
+        setHp('hp-model', llmDetail || '—');
+        setHp('hp-camera', 'Tez kunda');
+        setHp('hp-bot', health.bot === 'ok' ? 'Ulangan' : 'O‘chiq');
+        if (dbStatus) {
+          setHp('hp-db', dbStatus.db_mode === 'dual' ? 'SQLite + Supabase' : 'SQLite (lokal)');
         }
       }
     } catch (_) {}

@@ -385,6 +385,53 @@
     async getOrders(limit) {
       return state.orders.slice(0, Number(limit || 20));
     },
+    async updateOrderStatus(id, status) {
+      const ord = state.orders.find((o) => String(o.id) === String(id));
+      if (!ord) return { ok: false };
+      ord.status = status;
+      persist();
+      return { ok: true, status };
+    },
+    async getProducts() {
+      const catalog = state.catalogMode === 'cafe' ? state.cafeCatalog : state.clothesCatalog;
+      return catalog.map((p, i) => ({
+        id: i + 1,
+        low_stock_threshold: 3,
+        ...p,
+      }));
+    },
+    async addProduct(payload) {
+      const catalog = state.catalogMode === 'cafe' ? state.cafeCatalog : state.clothesCatalog;
+      const item = {
+        name: String(payload.name || '').trim(),
+        category: String(payload.category || '').trim(),
+        price: Number(payload.price || 0),
+        stock: Number(payload.stock || 0),
+        description: String(payload.description || '').trim(),
+      };
+      catalog.push(item);
+      persist();
+      return { ok: true, product: { id: catalog.length, low_stock_threshold: 3, ...item } };
+    },
+    async adjustProductStock(id, delta) {
+      const catalog = state.catalogMode === 'cafe' ? state.cafeCatalog : state.clothesCatalog;
+      const idx = Number(id) - 1;
+      if (!catalog[idx]) return { ok: false };
+      catalog[idx].stock = Math.max(0, Number(catalog[idx].stock) + Number(delta || 0));
+      persist();
+      return { ok: true, product: { id: Number(id), stock: catalog[idx].stock } };
+    },
+    async updateBusinessProfile(payload) {
+      state.business = {
+        ...state.business,
+        name: String(payload.name || state.business.name).trim(),
+        type: String(payload.type || state.business.type).trim(),
+        tone: String(payload.tone || state.business.tone).trim(),
+        hours: String(payload.hours || state.business.hours).trim(),
+      };
+      persist();
+      return { ok: true, business: { ...state.business } };
+    },
     async getApprovals() {
       return [...state.approvals];
     },

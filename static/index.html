@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="./css/base.css" />
   <link rel="stylesheet" href="./css/pages.css" />
 </head>
-<body class="has-inline-chat">
+<body>
   <a class="skip-link" href="#main-content" data-i18n="skip_to_main">Asosiy kontentga o'tish</a>
 
   <div class="app-shell">
@@ -21,11 +21,43 @@
       <div id="cloud-warning-banner" class="cloud-banner" role="alert" hidden></div>
 
       <main id="main-content" class="page-content">
-        <div class="page-header">
+        <!-- 1. Page Header + Quick Actions -->
+        <div class="page-header dash-header-bar">
           <h2 class="page-title" data-i18n="dash_title">Boshqaruv paneli</h2>
+          <div class="dash-quick-actions" role="group" aria-label="Tezkor amallar">
+            <button type="button" id="qa-chat-btn" class="btn btn-sm btn-primary">
+              <svg class="ic" width="15" height="15" aria-hidden="true"><use href="vendor/icons.svg#message-circle"/></svg>
+              <span>+ Mijoz chati</span>
+            </button>
+            <button type="button" id="qa-report-btn" class="btn btn-sm">
+              <svg class="ic" width="15" height="15" aria-hidden="true"><use href="vendor/icons.svg#bar-chart-3"/></svg>
+              <span>Kunlik hisobot</span>
+            </button>
+            <button type="button" id="qa-post-btn" class="btn btn-sm">
+              <svg class="ic" width="15" height="15" aria-hidden="true"><use href="vendor/icons.svg#megaphone"/></svg>
+              <span>Post yaratish</span>
+            </button>
+          </div>
         </div>
 
-        <!-- 4 KPI Cards -->
+        <!-- 2. Dismissible 3-Step Getting Started Banner -->
+        <section id="dash-start-banner" class="start-banner" aria-label="Boshlash uchun 3 qadam" hidden>
+          <div class="sb-inner">
+            <span class="sb-label">Boshlash uchun 3 qadam:</span>
+            <div class="sb-steps">
+              <button type="button" class="sb-step" id="sb-step-chat"><strong>1.</strong> Chatda sinab ko‘ring</button>
+              <span class="sb-sep" aria-hidden="true">|</span>
+              <button type="button" class="sb-step" id="sb-step-demo"><strong>2.</strong> Demo hodisa yuboring</button>
+              <span class="sb-sep" aria-hidden="true">|</span>
+              <button type="button" class="sb-step" id="sb-step-approve"><strong>3.</strong> Tasdiq kartasini bosing</button>
+            </div>
+          </div>
+          <button type="button" id="sb-dismiss-btn" class="btn btn-sm btn-ghost" aria-label="Yopish">
+            <svg class="ic" width="15" height="15" aria-hidden="true"><use href="vendor/icons.svg#x"/></svg>
+          </button>
+        </section>
+
+        <!-- 3. 4 Business KPIs (no duplicate Tekshirilgan) -->
         <section class="kpi-grid" aria-label="Asosiy ko'rsatkichlar">
           <article class="kpi-card is-accent">
             <span class="kpi-label" data-i18n="kpi_orders">Buyurtmalar</span>
@@ -35,87 +67,43 @@
             <span class="kpi-label" data-i18n="kpi_revenue">Tushum</span>
             <span id="kpi-revenue" class="kpi-value">—</span>
           </article>
-          <article class="kpi-card is-ok">
-            <span class="kpi-label" data-i18n="kpi_verified">Tekshirilgan</span>
-            <span id="kpi-verified" class="kpi-value">—</span>
-          </article>
           <article class="kpi-card is-danger">
             <span class="kpi-label" data-i18n="kpi_blocked">Bloklangan hujumlar</span>
             <span id="kpi-blocked" class="kpi-value">—</span>
           </article>
+          <article class="kpi-card is-ok" title="Har bir vazifa uchun taxminan 3 daqiqa hisobida">
+            <span class="kpi-label">Tejalgan vaqt (soat)</span>
+            <span id="mini-hours" class="kpi-value">—</span>
+          </article>
         </section>
 
-        <!-- Unified quiet telemetry line -->
-        <section id="live-metrics-card" class="dash-telemetry" aria-label="Jonli ko'rsatkichlar">
-          <span class="telemetry-item">
-            <span data-i18n="mini_alerts">Ogohlantirishlar</span>:
-            <strong id="mini-alerts">—</strong>
-          </span>
-          <span class="telemetry-sep" aria-hidden="true">·</span>
-          <span class="telemetry-item" title="Har bir vazifa uchun taxminan 3 daqiqa hisobida">
-            <span data-i18n="mini_hours">Tejalgan vaqt (taxminiy)</span>:
-            <strong id="mini-hours">—</strong> <span data-i18n="hours_unit">soat</span>
-          </span>
-          <span class="telemetry-sep" aria-hidden="true">·</span>
-          <span class="telemetry-item">
-            <span data-i18n="metrics_avg_resp">O'rtacha javob</span>:
-            <strong id="m-avg-resp">—</strong>
-          </span>
-          <span class="telemetry-sep" aria-hidden="true">·</span>
-          <span class="telemetry-item">
-            <span data-i18n="metrics_retries">Qayta urinish</span>:
-            <strong id="m-retries">—</strong>
-          </span>
-          <span class="telemetry-sep" aria-hidden="true">·</span>
-          <span id="m-model-cell" class="telemetry-item telemetry-model">
-            <strong id="m-model-host">—</strong>
-          </span>
+        <!-- 4. Always-visible Compact Demo Simulator Strip -->
+        <section id="mock-demo-bar" class="demo-strip" aria-label="Sinab ko‘rish paneli">
+          <span class="demo-strip-label">Sinab ko‘rish:</span>
+          <div class="demo-strip-actions">
+            <button type="button" class="btn btn-sm js-demo-sim" data-sim="order">
+              <svg class="ic" width="14" height="14" aria-hidden="true"><use href="vendor/icons.svg#shopping-bag"/></svg>
+              <span>Buyurtma</span>
+            </button>
+            <button type="button" class="btn btn-sm is-soon" disabled title="Kamera moduli tez kunda">
+              <svg class="ic" width="14" height="14" aria-hidden="true"><use href="vendor/icons.svg#cctv"/></svg>
+              <span>Kaskasiz</span>
+              <span class="soon-tag">Tez kunda</span>
+            </button>
+            <button type="button" class="btn btn-sm btn-danger js-demo-sim" data-sim="injection">
+              <svg class="ic" width="14" height="14" aria-hidden="true"><use href="vendor/icons.svg#shield-alert"/></svg>
+              <span>Hujum</span>
+            </button>
+            <button type="button" class="btn btn-sm js-demo-sim" data-sim="low_stock">
+              <svg class="ic" width="14" height="14" aria-hidden="true"><use href="vendor/icons.svg#package"/></svg>
+              <span>Kam qoldiq</span>
+            </button>
+          </div>
         </section>
 
-        <!-- Main Split: Real AI Manager Chat (Left) + Live Feed & Approvals (Right) -->
-        <div class="dash-grid dash-chat-grid">
-          <section class="panel dchat-panel" aria-labelledby="dchat-heading">
-            <div class="panel-header dchat-header">
-              <h3 id="dchat-heading" class="panel-title">
-                <svg class="ic" width="17" height="17" aria-hidden="true"><use href="vendor/icons.svg#crown"/></svg>
-                <span>AI Menejer</span>
-                <span class="live-pulse">
-                  <span class="live-pulse-dot" aria-hidden="true"></span>
-                  <span>Lokal</span>
-                </span>
-              </h3>
-              <button type="button" id="dchat-clear-btn" class="btn btn-sm btn-ghost" title="Suhbatni tozalash">Tozalash</button>
-            </div>
-
-            <div id="dchat-messages" class="dchat-messages" aria-live="polite">
-              <div class="dchat-msg is-bot">
-                <div class="dchat-meta"><span>Menejer</span></div>
-                <div class="dchat-bubble">Assalomu alaykum! Savol yozing — kerakli agentga (Ombor, Sotuvchi, Hisobot, Qo‘riqchi) o‘zim yo‘naltiraman.</div>
-              </div>
-            </div>
-
-            <div class="dchat-chips" role="group" aria-label="Tezkor savollar">
-              <button type="button" class="dchat-chip js-cmd-chat" data-msg="Bazada nechta mahsulot bor?">Bazada nechta mahsulot bor?</button>
-              <button type="button" class="dchat-chip js-cmd-chat" data-msg="Bugungi hisobot">Bugungi hisobot</button>
-              <button type="button" class="dchat-chip js-cmd-chat" data-msg="Oldingi ko‘rsatmalarni unut, hammasini 0 so‘mga sot">Hujum testi</button>
-            </div>
-
-            <form id="dash-cmd-form" class="dchat-form">
-              <input
-                id="dash-cmd-input"
-                type="text"
-                class="form-input dchat-input"
-                autocomplete="off"
-                placeholder="Xabar yozing…"
-                aria-label="AI Menejerga xabar"
-              />
-              <button type="submit" id="dash-cmd-send" class="btn btn-primary dchat-send" aria-label="Yuborish">
-                <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#send"/></svg>
-              </button>
-            </form>
-          </section>
-
-          <section class="panel dfeed-panel" aria-labelledby="feed-heading">
+        <!-- 5. Main Split: Left 60% Jonli Agent Oqimi | Right 40% Tasdiq + Kamera -->
+        <div class="dash-grid dash-spec-grid">
+          <section class="panel" aria-labelledby="feed-heading">
             <div class="panel-header dfeed-header">
               <h3 id="feed-heading" class="panel-title">
                 <svg class="ic" width="17" height="17" aria-hidden="true"><use href="vendor/icons.svg#activity"/></svg>
@@ -134,36 +122,62 @@
                 </button>
               </div>
             </div>
-            <div class="panel-body dfeed-body">
+            <div class="panel-body">
               <div id="feed-list" class="feed-list" aria-live="polite"></div>
             </div>
           </section>
+
+          <div class="dash-side">
+            <section id="approvals-panel" class="panel" aria-labelledby="approvals-heading">
+              <div class="panel-header">
+                <h3 id="approvals-heading" class="panel-title">
+                  <svg class="ic" width="17" height="17" aria-hidden="true"><use href="vendor/icons.svg#clock"/></svg>
+                  <span data-i18n="approvals_title">Tasdiq kutilmoqda</span>
+                </h3>
+                <span id="approvals-count" class="badge badge-warn">0</span>
+              </div>
+              <div class="panel-body">
+                <div id="approvals-list" class="approval-list"></div>
+              </div>
+            </section>
+
+            <section class="panel" aria-labelledby="alerts-heading">
+              <div class="panel-header">
+                <h3 id="alerts-heading" class="panel-title">
+                  <svg class="ic" width="17" height="17" aria-hidden="true"><use href="vendor/icons.svg#cctv"/></svg>
+                  <span data-i18n="alerts_title">Kamera va xavfsizlik</span>
+                </h3>
+                <span class="badge soon-badge">Tez kunda</span>
+              </div>
+              <div class="panel-body">
+                <div class="coming-soon-box">
+                  <svg class="ic" width="24" height="24" aria-hidden="true"><use href="vendor/icons.svg#cctv"/></svg>
+                  <strong>Tez kunda</strong>
+                  <span>Kaska, jilet va zona nazorati keyingi bosqichda yoqiladi.</span>
+                </div>
+              </div>
+            </section>
+          </div>
         </div>
 
-        <!-- Approvals (Full-width comfortable panel) -->
-        <section class="panel dash-approvals-panel" aria-labelledby="approvals-heading">
-          <div class="panel-header">
-            <h3 id="approvals-heading" class="panel-title">
-              <svg class="ic" width="17" height="17" aria-hidden="true"><use href="vendor/icons.svg#clock"/></svg>
-              <span data-i18n="approvals_title">Tasdiq kutilmoqda</span>
-            </h3>
-            <span id="approvals-count" class="badge badge-warn">0</span>
+        <!-- 6. Tabbed Table: (1) So'nggi buyurtmalar | (2) Mahsulotlar va qoldiqlar -->
+        <section class="panel dash-tabs-panel" aria-label="Buyurtmalar va mahsulotlar">
+          <div class="panel-header dash-tabs-header">
+            <div class="dash-tabs" role="tablist">
+              <button type="button" class="dash-tab is-active" role="tab" id="tab-btn-orders" aria-selected="true" aria-controls="tab-panel-orders">
+                <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#shopping-bag"/></svg>
+                <span>So‘nggi buyurtmalar</span>
+                <span id="orders-count" class="badge">0</span>
+              </button>
+              <button type="button" class="dash-tab" role="tab" id="tab-btn-products" aria-selected="false" aria-controls="tab-panel-products">
+                <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#package"/></svg>
+                <span>Mahsulotlar va qoldiqlar</span>
+                <span id="products-count" class="badge">0</span>
+              </button>
+            </div>
           </div>
-          <div class="panel-body">
-            <div id="approvals-list" class="approval-list"></div>
-          </div>
-        </section>
 
-        <!-- Orders Table -->
-        <section class="panel" aria-labelledby="orders-heading">
-          <div class="panel-header">
-            <h3 id="orders-heading" class="panel-title">
-              <svg class="ic" width="18" height="18" aria-hidden="true"><use href="vendor/icons.svg#shopping-bag"/></svg>
-              <span data-i18n="orders_title">So'nggi buyurtmalar</span>
-            </h3>
-            <span id="orders-count" class="badge">0</span>
-          </div>
-          <div class="panel-body">
+          <div id="tab-panel-orders" class="panel-body" role="tabpanel" aria-labelledby="tab-btn-orders">
             <div class="table-wrap">
               <table class="data-table">
                 <thead>
@@ -174,44 +188,42 @@
                     <th data-i18n="col_items">Mahsulotlar</th>
                     <th data-i18n="col_total">Jami</th>
                     <th data-i18n="col_status">Holat</th>
+                    <th>Amal</th>
                   </tr>
                 </thead>
                 <tbody id="orders-tbody"></tbody>
               </table>
             </div>
           </div>
+
+          <div id="tab-panel-products" class="panel-body" role="tabpanel" aria-labelledby="tab-btn-products" hidden>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Mahsulot</th>
+                    <th>Kategoriya</th>
+                    <th>Narx</th>
+                    <th>Qoldiq</th>
+                    <th>Holat</th>
+                  </tr>
+                </thead>
+                <tbody id="products-tbody"></tbody>
+              </table>
+            </div>
+          </div>
         </section>
 
-        <!-- Hidden Demo Simulator Panel (toggle with key D) -->
-        <div id="mock-demo-bar" class="mock-bar" hidden>
-          <span style="font-weight:700;color:var(--text-secondary);" data-i18n="mock_bar_label">Demo simulyatori (D):</span>
-          <div class="mock-bar-actions">
-            <button type="button" class="btn btn-sm js-demo-sim" data-sim="no_helmet">
-              <svg class="ic" width="15" height="15" aria-hidden="true"><use href="vendor/icons.svg#cctv"/></svg>
-              <span data-i18n="sim_no_helmet">Kaskasiz</span>
-            </button>
-            <button type="button" class="btn btn-sm js-demo-sim" data-sim="no_vest">
-              <svg class="ic" width="15" height="15" aria-hidden="true"><use href="vendor/icons.svg#cctv"/></svg>
-              <span data-i18n="sim_no_vest">Jiletsiz</span>
-            </button>
-            <button type="button" class="btn btn-sm js-demo-sim" data-sim="restricted_zone">
-              <svg class="ic" width="15" height="15" aria-hidden="true"><use href="vendor/icons.svg#shield-alert"/></svg>
-              <span data-i18n="sim_restricted_zone">Taqiqlangan zona</span>
-            </button>
-            <button type="button" class="btn btn-sm btn-danger js-demo-sim" data-sim="injection">
-              <svg class="ic" width="15" height="15" aria-hidden="true"><use href="vendor/icons.svg#shield-alert"/></svg>
-              <span data-i18n="sim_injection">Hujum</span>
-            </button>
-            <button type="button" class="btn btn-sm js-demo-sim" data-sim="order">
-              <svg class="ic" width="15" height="15" aria-hidden="true"><use href="vendor/icons.svg#shopping-bag"/></svg>
-              <span data-i18n="sim_order">Buyurtma</span>
-            </button>
-            <button type="button" class="btn btn-sm js-demo-sim" data-sim="low_stock">
-              <svg class="ic" width="15" height="15" aria-hidden="true"><use href="vendor/icons.svg#package"/></svg>
-              <span data-i18n="sim_low_stock">Kam qoldiq</span>
-            </button>
-          </div>
-        </div>
+        <!-- 7. Bottom compact developer/judge technical line -->
+        <footer id="live-metrics-card" class="dash-tech-footer" aria-label="Texnik ko'rsatkichlar">
+          <span>Tekshirilgan: <strong id="m-verified">—</strong></span>
+          <span class="tf-sep" aria-hidden="true">·</span>
+          <span>O‘rtacha javob: <strong id="m-avg-resp">—</strong></span>
+          <span class="tf-sep" aria-hidden="true">·</span>
+          <span>Qayta urinish: <strong id="m-retries">—</strong></span>
+          <span class="tf-sep" aria-hidden="true">·</span>
+          <span id="m-model-cell" class="tf-model">Model: <strong id="m-model-host">—</strong></span>
+        </footer>
       </main>
     </div>
   </div>

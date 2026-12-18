@@ -4,12 +4,13 @@
   const { escapeHtml, showToast } = window.KlyraShell;
   const api = window.KlyraAPI;
 
+  const BANNER_KEY = 'klyra_start_banner_dismissed';
+
   let feedMap = new Map();
   let lastAfterId = 0;
   let paused = false;
   let currentFilter = 'final';
-  const cmdSessionId = localStorage.getItem('klyra_chat_session') || `web-${Math.random().toString(36).slice(2, 8)}`;
-  localStorage.setItem('klyra_chat_session', cmdSessionId);
+  let cachedProducts = [];
 
   function statusMeta(status) {
     switch (status) {
@@ -44,25 +45,23 @@
 
   function renderStats(stats) {
     if (!stats) return;
-    document.getElementById('kpi-orders').textContent = stats.orders_today != null ? String(stats.orders_today) : '—';
+    const ordersEl = document.getElementById('kpi-orders');
     const revEl = document.getElementById('kpi-revenue');
-    if (stats.revenue_today != null) {
-      revEl.textContent = formatUZSCompact(stats.revenue_today);
-      revEl.setAttribute('title', formatUZS(stats.revenue_today));
-    } else {
-      revEl.textContent = '—';
-      revEl.removeAttribute('title');
-    }
-    document.getElementById('kpi-verified').textContent = stats.verified_pct != null ? `${stats.verified_pct}%` : '—';
-    document.getElementById('kpi-blocked').textContent = stats.injections_blocked != null ? String(stats.injections_blocked) : '—';
+    const blockedEl = document.getElementById('kpi-blocked');
+    const hoursEl = document.getElementById('mini-hours');
 
-    const miniAlerts = document.getElementById('mini-alerts');
-    const miniHours = document.getElementById('mini-hours');
-    if (miniAlerts) miniAlerts.textContent = stats.alerts_today != null ? String(stats.alerts_today) : '—';
-    if (miniHours) {
-      miniHours.textContent = stats.hours_saved != null ? `${Number(stats.hours_saved).toFixed(1)}` : '—';
-      if (miniHours.parentElement) miniHours.parentElement.setAttribute('title', t('mini_hours_tip'));
+    if (ordersEl) ordersEl.textContent = stats.orders_today != null ? String(stats.orders_today) : '—';
+    if (revEl) {
+      if (stats.revenue_today != null) {
+        revEl.textContent = formatUZSCompact(stats.revenue_today);
+        revEl.setAttribute('title', formatUZS(stats.revenue_today));
+      } else {
+        revEl.textContent = '—';
+        revEl.removeAttribute('title');
+      }
     }
+    if (blockedEl) blockedEl.textContent = stats.injections_blocked != null ? String(stats.injections_blocked) : '—';
+    if (hoursEl) hoursEl.textContent = stats.hours_saved != null ? `${Number(stats.hours_saved).toFixed(1)}` : '—';
   }
 
   function renderFeed(newIds = new Set()) {
@@ -141,7 +140,6 @@
     if (p.channel) parts.push(String(p.channel));
     if (parts.length > 0) return parts.slice(0, 3).join(' · ');
 
-    // Fallback: extract up to 3 scalar entries
     return Object.entries(p)
       .filter(([, v]) => typeof v !== 'object')
       .slice(0, 3)
@@ -152,6 +150,7 @@
   function renderApprovals(items) {
     const listEl = document.getElementById('approvals-list');
     const countEl = document.getElementById('approvals-count');
+    if (!listEl) return;
     const rows = Array.isArray(items) ? items : [];
     if (countEl) countEl.textContent = String(rows.length);
 
@@ -223,22 +222,22 @@
       return;
     }
 
-    listEl.innerHTML = rows.map((al) => {
+    listEl.innerHTML = rows.slice(0, 6).map((al) => {
       const label = t(`alert_${al.type}`);
       const snapHtml = al.snapshot_url
         ? `<button type="button" class="alert-thumb-btn js-open-snap" data-url="${escapeHtml(al.snapshot_url)}" data-title="${escapeHtml(label + ' — ' + al.text)}" aria-label="${escapeHtml(label)}">
-             <img class="alert-thumb" src="${escapeHtml(al.snapshot_url)}" alt="" width="88" height="54" />
+             <img class="alert-thumb" src="${escapeHtml(al.snapshot_url)}" alt="" width="76" height="48" />
            </button>`
-        : `<div class="alert-thumb-btn" aria-hidden="true">${icon(al.type === 'injection_blocked' ? 'shield-alert' : 'camera-off', 18)}</div>`;
+        : `<div class="alert-thumb-btn" aria-hidden="true">${icon(al.type === 'injection_blocked' ? 'shield-alert' : 'camera-off', 16)}</div>`;
 
       return `
         <article class="alert-card">
           <div style="min-width:0;">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;">
               <span class="badge ${alertBadgeClass(al.type)}">${escapeHtml(label)}</span>
-              <span class="mono" style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(formatTime(al.ts))}</span>
+              <span class="mono" style="font-size:0.74rem;color:var(--text-muted);">${escapeHtml(formatTime(al.ts))}</span>
             </div>
-            <div style="font-size:0.88rem;color:var(--text-secondary);overflow-wrap:break-word;">${escapeHtml(al.text)}</div>
+            <div style="font-size:0.84rem;color:var(--text-secondary);overflow-wrap:break-word;">${escapeHtml(al.text)}</div>
           </div>
           ${snapHtml}
         </article>
@@ -248,7 +247,7 @@
     listEl.querySelectorAll('.alert-thumb').forEach((img) => {
       img.addEventListener('error', () => {
         const parent = img.parentElement;
-        if (parent) parent.innerHTML = `<span class="snap-fallback">${icon('camera-off', 18)}</span>`;
+        if (parent) parent.innerHTML = `<span class="snap-fallback">${icon('camera-off', 16)}</span>`;
       });
     });
 
@@ -262,11 +261,12 @@
   function renderOrders(items) {
     const tbody = document.getElementById('orders-tbody');
     const countEl = document.getElementById('orders-count');
+    if (!tbody) return;
     const rows = Array.isArray(items) ? items : [];
     if (countEl) countEl.textContent = String(rows.length);
 
     if (rows.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state">${icon('shopping-bag', 22)}<span>${escapeHtml(t('orders_empty'))}</span></div></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state">${icon('shopping-bag', 22)}<span>${escapeHtml(t('orders_empty'))}</span></div></td></tr>`;
       return;
     }
 
@@ -279,6 +279,14 @@
       const badgeCls = ord.status === 'done' || ord.status === 'confirmed'
         ? 'badge-ok'
         : (ord.status === 'cancelled' ? 'badge-danger' : 'badge-accent');
+
+      let actionHtml = '<span class="mono" style="color:var(--text-muted);font-size:0.78rem;">—</span>';
+      if (ord.status === 'new') {
+        actionHtml = `<button type="button" class="btn btn-sm btn-ok js-order-act" data-id="${escapeHtml(ord.id)}" data-status="confirmed">Tasdiqlash</button>`;
+      } else if (ord.status === 'confirmed') {
+        actionHtml = `<button type="button" class="btn btn-sm btn-primary js-order-act" data-id="${escapeHtml(ord.id)}" data-status="done">Bajarildi</button>`;
+      }
+
       return `
         <tr>
           <td class="mono">#${escapeHtml(ord.id)}</td>
@@ -287,6 +295,62 @@
           <td><div class="item-chips">${itemsHtml}</div></td>
           <td class="mono">${escapeHtml(formatUZS(ord.total))}</td>
           <td><span class="badge ${badgeCls}">${escapeHtml(stLabel)}</span></td>
+          <td>${actionHtml}</td>
+        </tr>
+      `;
+    }).join('');
+
+    tbody.querySelectorAll('.js-order-act').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-id');
+        const nextStatus = btn.getAttribute('data-status');
+        btn.disabled = true;
+        try {
+          const res = await api.updateOrderStatus(id, nextStatus);
+          if (res && res.ok) {
+            showToast(nextStatus === 'confirmed' ? `Buyurtma #${id} tasdiqlandi` : `Buyurtma #${id} bajarildi`, 'ok');
+            await loadSidePanels();
+          } else {
+            showToast('Buyurtma holatini yangilab bo‘lmadi.', 'warn');
+            btn.disabled = false;
+          }
+        } catch (err) {
+          showToast(err.message, 'danger');
+          btn.disabled = false;
+        }
+      });
+    });
+  }
+
+  function renderProducts(items) {
+    const tbody = document.getElementById('products-tbody');
+    const countEl = document.getElementById('products-count');
+    cachedProducts = Array.isArray(items) ? items : [];
+    if (countEl) countEl.textContent = String(cachedProducts.length);
+    if (!tbody) return;
+
+    if (cachedProducts.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state">${icon('package', 22)}<span>Katalogda mahsulot yo‘q</span></div></td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = cachedProducts.map((p) => {
+      const thr = Number(p.low_stock_threshold ?? 3);
+      const isOut = Number(p.stock) <= 0;
+      const isLow = !isOut && Number(p.stock) <= thr;
+      const stBadge = isOut
+        ? '<span class="badge badge-danger">Tugagan</span>'
+        : isLow
+          ? '<span class="badge badge-warn">Kam qoldiq</span>'
+          : '<span class="badge badge-ok">Mavjud</span>';
+
+      return `
+        <tr>
+          <td><strong>${escapeHtml(p.name)}</strong></td>
+          <td>${escapeHtml(p.category)}</td>
+          <td class="mono">${escapeHtml(formatUZS(p.price))}</td>
+          <td class="mono">${escapeHtml(p.stock)} dona</td>
+          <td>${stBadge}</td>
         </tr>
       `;
     }).join('');
@@ -365,22 +429,19 @@
       const host = src.host || src.llm_host || (health && health.host) || '';
       const isFb = Boolean(src.fallback_active || src.fallback || (health && (health.llm === 'fallback' || health.fallback)));
       modCell.classList.toggle('is-fallback', isFb);
-      if (!model && !host) {
-        modEl.textContent = '—';
-      } else {
-        const label = [model, host].filter(Boolean).join(' · ');
-        modEl.innerHTML = isFb ? `${icon('zap-off', 13)} ${escapeHtml(label)}` : escapeHtml(label);
-      }
+      const label = [model, host].filter(Boolean).join(' · ');
+      modEl.textContent = label || '—';
     }
   }
 
   async function loadSidePanels() {
     try {
-      const [stats, approvals, alerts, orders, metrics, health] = await Promise.all([
+      const [stats, approvals, alerts, orders, products, metrics, health] = await Promise.all([
         api.getStats(),
         api.getApprovals(),
         api.getAlerts(20),
         api.getOrders(20),
+        api.getProducts().catch(() => []),
         api.getDemoMetrics().catch(() => null),
         api.getHealth().catch(() => null),
       ]);
@@ -388,121 +449,70 @@
       renderApprovals(approvals);
       renderAlerts(alerts);
       renderOrders(orders);
+      renderProducts(products);
       renderMetrics(metrics, health);
     } catch (_) {}
   }
 
-  function appendChatMsg({ role, text, route, ms, kind }) {
-    const list = document.getElementById('dchat-messages');
-    if (!list) return null;
-    const wrap = document.createElement('div');
-    wrap.className = `dchat-msg ${role === 'user' ? 'is-user' : 'is-bot'}${kind ? ' is-' + kind : ''}`;
-    const metaHtml = role === 'user'
-      ? ''
-      : `<div class="dchat-meta"><span>${escapeHtml(route || 'Menejer')}</span>${ms ? `<span class="mono">${escapeHtml(formatMs(ms))}</span>` : ''}</div>`;
-    wrap.innerHTML = `${metaHtml}<div class="dchat-bubble">${escapeHtml(text || '').replace(/\n/g, '<br/>')}</div>`;
-    list.appendChild(wrap);
-    list.scrollTop = list.scrollHeight;
-    return wrap;
+  function setupStartBanner() {
+    const banner = document.getElementById('dash-start-banner');
+    if (!banner) return;
+    if (localStorage.getItem(BANNER_KEY) !== '1') {
+      banner.hidden = false;
+    }
+    const dismiss = document.getElementById('sb-dismiss-btn');
+    if (dismiss) {
+      dismiss.addEventListener('click', () => {
+        banner.hidden = true;
+        localStorage.setItem(BANNER_KEY, '1');
+      });
+    }
+    document.getElementById('sb-step-chat')?.addEventListener('click', () => window.KlyraChatWidget.open());
+    document.getElementById('sb-step-demo')?.addEventListener('click', () => {
+      document.getElementById('mock-demo-bar')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    document.getElementById('sb-step-approve')?.addEventListener('click', () => {
+      document.getElementById('approvals-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
   }
 
-  async function runCmdChat(text) {
-    const input = document.getElementById('dash-cmd-input');
-    const btn = document.getElementById('dash-cmd-send');
-    const clean = String(text || '').trim();
-    if (!clean) return;
-    if (input) input.value = '';
-    if (btn) btn.disabled = true;
-    appendChatMsg({ role: 'user', text: clean });
-    const pendingEl = appendChatMsg({ role: 'bot', route: 'Menejer', text: 'Tekshirilmoqda…', kind: 'pending' });
-    const t0 = performance.now();
-    try {
-      const res = await api.chat(cmdSessionId, clean);
-      await Promise.all([pollFeed(), loadSidePanels()]);
-      const taskRow = res && res.task_id ? feedMap.get(res.task_id) : null;
-      const elapsed = taskRow && taskRow.ms ? taskRow.ms : Math.round(performance.now() - t0);
-      let routeLabel = 'Menejer → Agent';
-      let kind = 'done';
-      if (taskRow) {
-        const from = getAgentMeta(taskRow.from_agent).label;
-        const to = getAgentMeta(taskRow.to_agent).label;
-        routeLabel = `${from} → ${to}`;
-        if (taskRow.status === 'blocked') {
-          routeLabel = `${to} · Bloklandi`;
-          kind = 'blocked';
-        } else if (taskRow.status === 'failed') {
-          kind = 'blocked';
-        } else if (taskRow.status === 'needs_approval') {
-          routeLabel += ' · Tasdiq kerak';
-          kind = 'warn';
-        }
-      } else if (/bajara olmayman|не могу выполнить|blok/i.test(res.reply || '')) {
-        routeLabel = 'Qo‘riqchi · Bloklandi';
-        kind = 'blocked';
-      }
-      if (pendingEl) pendingEl.remove();
-      appendChatMsg({ role: 'bot', route: routeLabel, text: res.reply || '—', ms: elapsed, kind });
-    } catch (err) {
-      if (pendingEl) pendingEl.remove();
-      appendChatMsg({ role: 'bot', route: 'Xatolik', text: err.message || 'Server javob bermadi', kind: 'blocked' });
-    } finally {
-      if (btn) btn.disabled = false;
-      if (input) input.focus();
-    }
-  }
+  function setupTableTabs() {
+    const btnOrders = document.getElementById('tab-btn-orders');
+    const btnProducts = document.getElementById('tab-btn-products');
+    const panelOrders = document.getElementById('tab-panel-orders');
+    const panelProducts = document.getElementById('tab-panel-products');
+    if (!btnOrders || !btnProducts || !panelOrders || !panelProducts) return;
 
-  function bindCommandBar() {
-    const form = document.getElementById('dash-cmd-form');
-    const input = document.getElementById('dash-cmd-input');
-    const clearBtn = document.getElementById('dchat-clear-btn');
-    if (form && input) {
-      form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        runCmdChat(input.value);
-      });
+    function activate(tab) {
+      const isOrders = tab === 'orders';
+      btnOrders.classList.toggle('is-active', isOrders);
+      btnOrders.setAttribute('aria-selected', String(isOrders));
+      btnProducts.classList.toggle('is-active', !isOrders);
+      btnProducts.setAttribute('aria-selected', String(!isOrders));
+      panelOrders.hidden = !isOrders;
+      panelProducts.hidden = isOrders;
     }
-    if (clearBtn) {
-      clearBtn.addEventListener('click', () => {
-        const list = document.getElementById('dchat-messages');
-        if (list) {
-          list.innerHTML = `<div class="dchat-msg is-bot"><div class="dchat-meta"><span>Menejer</span></div><div class="dchat-bubble">Suhbat tozalandi. Yangi savol yozishingiz mumkin.</div></div>`;
-        }
-      });
-    }
-    document.querySelectorAll('.js-cmd-chat').forEach((chip) => {
-      chip.addEventListener('click', () => {
-        const msg = chip.getAttribute('data-msg') || '';
-        runCmdChat(msg);
-      });
-    });
-    document.querySelectorAll('.js-cmd-sim').forEach((chip) => {
-      chip.addEventListener('click', async () => {
-        const simType = chip.getAttribute('data-sim');
-        chip.disabled = true;
-        appendChatMsg({ role: 'user', text: 'Kamera sinovi: kaskasiz' });
-        const pendingEl = appendChatMsg({ role: 'bot', route: 'Kamera → Ombor', text: 'Hodisa yuborilmoqda…', kind: 'pending' });
-        try {
-          const res = await api.demoSimulate(simType);
-          await Promise.all([pollFeed(), loadSidePanels()]);
-          if (pendingEl) pendingEl.remove();
-          appendChatMsg({
-            role: 'bot',
-            route: 'Kamera → Menejer → Ombor',
-            text: (res && res.reply) || 'Kamera ogohlantirishi yaratildi.',
-            kind: 'warn',
-          });
-        } catch (err) {
-          if (pendingEl) pendingEl.remove();
-          appendChatMsg({ role: 'bot', route: 'Kamera', text: err.message || 'Xatolik', kind: 'blocked' });
-        } finally {
-          chip.disabled = false;
-        }
-      });
-    });
+
+    btnOrders.addEventListener('click', () => activate('orders'));
+    btnProducts.addEventListener('click', () => activate('products'));
   }
 
   function bindControls() {
-    bindCommandBar();
+    setupStartBanner();
+    setupTableTabs();
+
+    document.getElementById('qa-chat-btn')?.addEventListener('click', () => {
+      window.KlyraChatWidget.open();
+    });
+    document.getElementById('qa-report-btn')?.addEventListener('click', () => {
+      window.KlyraChatWidget.openAndSend('/report');
+    });
+    document.getElementById('qa-post-btn')?.addEventListener('click', () => {
+      const first = cachedProducts.find((p) => Number(p.stock) > 0) || cachedProducts[0];
+      const cmd = first ? `/post ${first.name}` : '/post';
+      window.KlyraChatWidget.openAndSend(cmd);
+    });
+
     document.querySelectorAll('.filter-chip').forEach((chip) => {
       chip.addEventListener('click', () => {
         currentFilter = chip.getAttribute('data-filter') || 'all';
@@ -524,32 +534,21 @@
       });
     }
 
-    const demoBar = document.getElementById('mock-demo-bar');
-    if (demoBar) {
-      document.addEventListener('keydown', (e) => {
-        const tag = (e.target && e.target.tagName) || '';
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-        if (e.key === 'd' || e.key === 'D') {
-          demoBar.hidden = !demoBar.hidden;
+    document.querySelectorAll('.js-demo-sim').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const simType = btn.getAttribute('data-sim');
+        btn.disabled = true;
+        try {
+          await api.demoSimulate(simType);
+          showToast(t('sim_done'), 'ok');
+          await Promise.all([pollFeed(), loadSidePanels()]);
+        } catch (err) {
+          showToast(err.message, 'danger');
+        } finally {
+          btn.disabled = false;
         }
       });
-
-      demoBar.querySelectorAll('.js-demo-sim').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          const simType = btn.getAttribute('data-sim');
-          btn.disabled = true;
-          try {
-            await api.demoSimulate(simType);
-            showToast(t('sim_done'), 'ok');
-            await Promise.all([pollFeed(), loadSidePanels()]);
-          } catch (err) {
-            showToast(err.message, 'danger');
-          } finally {
-            btn.disabled = false;
-          }
-        });
-      });
-    }
+    });
   }
 
   async function init() {
@@ -567,6 +566,7 @@
       lastAfterId = 0;
       pollFeed();
       loadSidePanels();
+      window.KlyraChatWidget.refreshChips();
     });
     window.addEventListener('klyra:refresh-dashboard', () => {
       pollFeed();

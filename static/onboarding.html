@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#ffffff" />
-  <title>Klyra Business — Biznes ulash</title>
+  <title>Klyra Business — Katalog va Ombor</title>
   <link rel="stylesheet" href="./css/tokens.css" />
   <link rel="stylesheet" href="./css/base.css" />
   <link rel="stylesheet" href="./css/pages.css" />
@@ -23,105 +23,152 @@
       <main id="main-content" class="page-content">
         <div class="page-header">
           <div>
-            <h2 class="page-title" data-i18n="onboard_title">Biznesni ulash</h2>
-            <p class="page-subtitle" data-i18n="onboard_subtitle">Excel katalog yuklang — barcha AI agentlar avtomatik sozlanadi.</p>
+            <h2 class="page-title">Katalog va Ombor</h2>
+            <p class="page-subtitle">Joriy mahsulotlar, tezkor qoldiq tahrirlash, Excel yangilash va biznes profili.</p>
           </div>
-          <button type="button" id="demo-cafe-btn" class="btn btn-sm" hidden data-i18n="onboard_demo_cafe">Demo: cafe_menu.xlsx (Kafe) ga o'tish</button>
         </div>
 
-        <div id="onboard-form-wrap" class="onboard-grid">
-          <section class="panel" aria-labelledby="upload-panel-title">
-            <div class="panel-header">
-              <h3 id="upload-panel-title" class="panel-title">
-                <svg class="ic" width="18" height="18" aria-hidden="true"><use href="vendor/icons.svg#file-text"/></svg>
-                <span>1. Katalog (.xlsx)</span>
-              </h3>
-            </div>
-            <div class="panel-body">
-              <div id="xlsx-dropzone" class="dropzone">
-                <input id="xlsx-file-input" type="file" accept=".xlsx,.xls" aria-label="Excel katalog faylini tanlash" />
-                <div style="color:var(--accent-hover);margin-bottom:10px;display:grid;place-items:center;" aria-hidden="true">
-                  <svg class="ic" width="32" height="32"><use href="vendor/icons.svg#upload"/></svg>
-                </div>
-                <div style="font-weight:700;" data-i18n="onboard_drop_title">Excel (.xlsx) faylni shu yerga tashlang yoki tanlang</div>
-                <div style="color:var(--text-muted);font-size:var(--text-sm);margin-top:6px;" data-i18n="onboard_drop_hint">1-varaq ustunlari: name | category | price | stock | description</div>
-                <div id="xlsx-file-badge" class="badge badge-accent" style="margin-top:14px;" hidden></div>
+        <div class="catalog-layout">
+          <!-- LEFT / MAIN: Current Catalog + Excel Update -->
+          <div class="catalog-main">
+            <section class="panel" aria-labelledby="cat-panel-title">
+              <div class="panel-header cat-header">
+                <h3 id="cat-panel-title" class="panel-title">
+                  <svg class="ic" width="17" height="17" aria-hidden="true"><use href="vendor/icons.svg#package"/></svg>
+                  <span>Joriy Katalog</span>
+                  <span id="cat-count" class="badge">0</span>
+                </h3>
+                <button type="button" id="toggle-add-product" class="btn btn-sm btn-primary">
+                  <span>+ Mahsulot qo‘shish</span>
+                </button>
               </div>
 
-              <div style="margin-top:18px;">
-                <div style="font-size:var(--text-sm);font-weight:700;color:var(--text-muted);margin-bottom:8px;">Kutilayotgan jadval namunasi:</div>
+              <!-- Inline Add Product Form -->
+              <form id="add-product-form" class="add-prod-form" hidden>
+                <div class="add-prod-grid">
+                  <div class="form-field">
+                    <label class="form-label" for="np-name">Nomi</label>
+                    <input id="np-name" type="text" class="form-input" placeholder="Masalan: Somsa (go‘shtli)" required maxlength="120" />
+                  </div>
+                  <div class="form-field">
+                    <label class="form-label" for="np-category">Kategoriya</label>
+                    <input id="np-category" type="text" class="form-input" placeholder="Masalan: Pishiriq" required maxlength="120" />
+                  </div>
+                  <div class="form-field">
+                    <label class="form-label" for="np-price">Narxi (so‘m)</label>
+                    <input id="np-price" type="number" min="0" step="1" class="form-input mono" placeholder="12000" required />
+                  </div>
+                  <div class="form-field">
+                    <label class="form-label" for="np-stock">Qoldiq</label>
+                    <input id="np-stock" type="number" min="0" step="1" class="form-input mono" placeholder="15" required />
+                  </div>
+                </div>
+                <div class="add-prod-row2">
+                  <input id="np-desc" type="text" class="form-input" placeholder="Qisqa tavsif (ixtiyoriy)" maxlength="600" />
+                  <div class="add-prod-actions">
+                    <button type="button" id="cancel-add-product" class="btn btn-sm">Bekor</button>
+                    <button type="submit" id="save-new-product" class="btn btn-sm btn-primary">Saqlash</button>
+                  </div>
+                </div>
+                <div id="np-err" class="cat-err" hidden></div>
+              </form>
+
+              <div class="panel-body">
                 <div class="table-wrap">
                   <table class="data-table">
                     <thead>
                       <tr>
-                        <th>name</th><th>category</th><th>price</th><th>stock</th><th>description</th>
+                        <th>Nomi</th>
+                        <th>Kategoriya</th>
+                        <th>Narxi</th>
+                        <th>Qoldiq</th>
+                        <th>Holat</th>
                       </tr>
                     </thead>
-                    <tbody>
-                      <tr>
-                        <td>Qora kurtka (L)</td><td>Ustki kiyim</td><td class="mono">420000</td><td class="mono">8</td><td>Qishki issiq kurtka</td>
-                      </tr>
-                    </tbody>
+                    <tbody id="cat-tbody"></tbody>
                   </table>
                 </div>
               </div>
-            </div>
-          </section>
+            </section>
 
-          <section class="panel" aria-labelledby="profile-panel-title">
+            <!-- Excel Upload / Update Catalog -->
+            <section class="panel" aria-labelledby="excel-panel-title">
+              <div class="panel-header cat-header">
+                <h3 id="excel-panel-title" class="panel-title">
+                  <svg class="ic" width="17" height="17" aria-hidden="true"><use href="vendor/icons.svg#file-text"/></svg>
+                  <span>Katalogni yangilash</span>
+                </h3>
+                <a id="download-template-btn" href="/api/products/template.xlsx" download="klyra_katalog_namuna.xlsx" class="btn btn-sm">
+                  <svg class="ic" width="14" height="14" aria-hidden="true"><use href="vendor/icons.svg#file-text"/></svg>
+                  <span>Namuna .xlsx yuklab olish</span>
+                </a>
+              </div>
+              <div class="panel-body">
+                <form id="excel-upload-form" class="excel-update-form">
+                  <div id="xlsx-dropzone" class="dropzone">
+                    <input id="xlsx-file-input" type="file" accept=".xlsx" aria-label="Excel katalog faylini tanlash" />
+                    <div style="color:var(--accent-hover);margin-bottom:8px;display:grid;place-items:center;" aria-hidden="true">
+                      <svg class="ic" width="28" height="28"><use href="vendor/icons.svg#upload"/></svg>
+                    </div>
+                    <div style="font-weight:700;">Excel (.xlsx) faylni shu yerga tashlang yoki tanlang</div>
+                    <div style="color:var(--text-muted);font-size:var(--text-sm);margin-top:4px;">Ustunlar: name | category | price | stock | description</div>
+                    <div id="xlsx-file-badge" class="badge badge-accent" style="margin-top:12px;" hidden></div>
+                  </div>
+                  <div id="ob-err" class="cat-err" hidden></div>
+                  <div class="excel-actions">
+                    <button type="submit" id="ob-submit-btn" class="btn btn-primary">
+                      Excel (.xlsx) dan yuklash / yangilash
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </section>
+          </div>
+
+          <!-- RIGHT: Prefilled Business Profile -->
+          <section class="panel cat-profile-panel" aria-labelledby="profile-panel-title">
             <div class="panel-header">
               <h3 id="profile-panel-title" class="panel-title">
-                <svg class="ic" width="18" height="18" aria-hidden="true"><use href="vendor/icons.svg#store"/></svg>
-                <span>2. Biznes profili</span>
+                <svg class="ic" width="17" height="17" aria-hidden="true"><use href="vendor/icons.svg#store"/></svg>
+                <span>Biznes profili</span>
               </h3>
             </div>
             <div class="panel-body">
-              <form id="onboard-form" class="form-field" style="gap:14px;">
+              <form id="profile-form" class="form-field" style="gap:14px;">
                 <div class="form-field">
-                  <label class="form-label" for="ob-name" data-i18n="onboard_name">Biznes nomi</label>
-                  <input id="ob-name" name="name" type="text" class="form-input" autocomplete="off" placeholder="Masalan: Navoiy Oshxonasi…" required />
+                  <label class="form-label" for="ob-name">Biznes nomi</label>
+                  <input id="ob-name" name="name" type="text" class="form-input" autocomplete="off" required maxlength="120" />
                 </div>
                 <div class="form-field">
-                  <label class="form-label" for="ob-type" data-i18n="onboard_type">Biznes turi</label>
+                  <label class="form-label" for="ob-type">Biznes turi</label>
                   <select id="ob-type" name="type" class="form-select">
-                    <option value="Kiyim do'koni">Kiyim do'koni</option>
+                    <option value="Kiyim do‘koni">Kiyim do‘koni</option>
                     <option value="Kafe / Restoran">Kafe / Restoran</option>
-                    <option value="Ishlab chiqarish zavodi">Ishlab chiqarish zavodi</option>
+                    <option value="Ishlab chiqarish">Ishlab chiqarish</option>
                     <option value="Savdo / Ombor">Savdo / Ombor</option>
                   </select>
                 </div>
                 <div class="form-field">
-                  <label class="form-label" for="ob-tone" data-i18n="onboard_tone">Muloqot uslubi</label>
+                  <label class="form-label" for="ob-tone">Muloqot uslubi</label>
                   <select id="ob-tone" name="tone" class="form-select">
-                    <option value="Do'stona va tezkor">Do'stona va tezkor</option>
+                    <option value="Do‘stona va tezkor">Do‘stona va tezkor</option>
+                    <option value="Samimiy">Samimiy</option>
                     <option value="Rasmiy va aniq">Rasmiy va aniq</option>
                     <option value="Faol sotuv uslubi">Faol sotuv uslubi</option>
                   </select>
                 </div>
                 <div class="form-field">
-                  <label class="form-label" for="ob-hours" data-i18n="onboard_hours">Ish vaqti</label>
-                  <input id="ob-hours" name="hours" type="text" class="form-input" autocomplete="off" value="09:00–21:00" placeholder="09:00–21:00…" required />
+                  <label class="form-label" for="ob-hours">Ish vaqti</label>
+                  <input id="ob-hours" name="hours" type="text" class="form-input mono" autocomplete="off" required maxlength="120" />
                 </div>
-                <div id="ob-err" style="color:var(--danger-text);font-size:var(--text-sm);font-weight:700;" hidden></div>
-                <button type="submit" id="ob-submit-btn" class="btn btn-primary" style="margin-top:6px;" data-i18n="onboard_submit">AI xodimni yaratish</button>
+                <div id="prof-err" class="cat-err" hidden></div>
+                <button type="submit" id="prof-save-btn" class="btn btn-primary" style="margin-top:4px;justify-content:center;">
+                  O‘zgarishlarni saqlash
+                </button>
               </form>
             </div>
           </section>
         </div>
-
-        <!-- Success Screen -->
-        <section id="onboard-success" class="success-banner" hidden aria-live="polite">
-          <h3 style="margin:0;font-size:var(--text-lg);font-weight:800;display:flex;align-items:center;gap:10px;color:var(--ok-text);">
-            <svg class="ic" width="24" height="24" aria-hidden="true"><use href="vendor/icons.svg#check-circle"/></svg>
-            <span data-i18n="onboard_ready">AI xodim tayyor</span>
-          </h3>
-          <p id="ob-success-summary" style="color:var(--text-secondary);margin:10px 0 0;"></p>
-          <div id="ob-agents-list" class="agent-pill-grid"></div>
-          <div style="display:flex;flex-wrap:wrap;gap:12px;">
-            <a id="ob-go-dash" href="./index.html" class="btn btn-primary" data-i18n="onboard_go_dash">Boshqaruv paneliga o'tish</a>
-            <button type="button" id="ob-reset-btn" class="btn">Yana boshqa biznes ulash</button>
-          </div>
-        </section>
       </main>
     </div>
   </div>

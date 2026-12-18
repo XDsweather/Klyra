@@ -171,6 +171,52 @@
       if (MOCK) return window.KlyraMock.getOrders(limit);
       return request(`/api/orders?limit=${encodeURIComponent(limit)}`);
     },
+    async updateOrderStatus(id, status) {
+      await ensureInit();
+      if (MOCK) return window.KlyraMock.updateOrderStatus(id, status);
+      return request(`/api/orders/${encodeURIComponent(id)}/status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+    },
+    async getProducts() {
+      await ensureInit();
+      if (MOCK) return window.KlyraMock.getProducts();
+      return request('/api/products');
+    },
+    async addProduct(payload) {
+      await ensureInit();
+      if (MOCK) return window.KlyraMock.addProduct(payload);
+      return request('/api/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+    },
+    async adjustProductStock(id, delta) {
+      await ensureInit();
+      if (MOCK) return window.KlyraMock.adjustProductStock(id, delta);
+      return request(`/api/products/${encodeURIComponent(id)}/stock`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ delta }),
+      });
+    },
+    async updateBusinessProfile(payload) {
+      await ensureInit();
+      if (MOCK) return window.KlyraMock.updateBusinessProfile(payload);
+      return request('/api/business/profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+    },
+    async getDbStatus() {
+      await ensureInit();
+      if (MOCK) return { db_mode: 'sqlite', supabase_enabled: false };
+      return request('/api/db/status');
+    },
     async getApprovals() {
       await ensureInit();
       if (MOCK) return window.KlyraMock.getApprovals();
