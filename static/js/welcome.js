@@ -195,6 +195,15 @@
     document.getElementById('tab-register').addEventListener('click', () => switchAuthTab('register'));
     document.getElementById('tab-login').addEventListener('click', () => switchAuthTab('login'));
 
+    const fillDemoBtn = document.getElementById('w-fill-demo-btn');
+    if (fillDemoBtn) {
+      fillDemoBtn.addEventListener('click', () => {
+        document.getElementById('log-contact').value = 'aziz@navoitech.uz';
+        document.getElementById('log-password').value = 'klyra2026';
+        showErr('log-err', '');
+      });
+    }
+
     bindPasswordToggles();
     bindFileDrop();
 

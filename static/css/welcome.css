@@ -160,7 +160,7 @@ button.w-step:hover {
 .w-cta-row {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 12px;
   margin-top: 30px;
 }
 
@@ -171,12 +171,24 @@ button.w-step:hover {
   font-weight: 700;
 }
 
+.w-cta-secondary {
+  height: 48px;
+  padding: 0 22px;
+  font-size: 0.96rem;
+  font-weight: 600;
+}
+
+.w-github-btn {
+  margin-top: 20px;
+  text-decoration: none;
+}
+
 .w-cta-demo {
   height: 48px;
   padding: 0 18px;
   font-size: 0.94rem;
   font-weight: 700;
-  border-color: #0a0a0a;
+  border-color: var(--border);
 }
 
 .w-text-cta {
@@ -256,10 +268,11 @@ button.w-step:hover {
 }
 
 .w-mp-status {
-  color: #0a0a0a;
+  color: var(--text-primary);
   padding: 3px 8px;
-  border: 1px solid #0a0a0a;
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
+  background: var(--bg-surface);
 }
 
 .w-mp-grid {

@@ -1146,7 +1146,7 @@ body.has-inline-chat .chat-drawer {
   gap: 12px;
   padding: 11px 14px;
   margin-bottom: 16px;
-  border: 1px solid #0a0a0a;
+  border: 1px solid var(--border);
   background: var(--bg-elevated);
   border-radius: var(--radius-sm);
 }
@@ -1358,20 +1358,20 @@ body.has-inline-chat .chat-drawer {
   font-family: var(--font-mono);
   font-size: 0.66rem;
   font-weight: 700;
-  padding: 1px 5px;
+  padding: 2px 6px;
   border: 1px solid var(--border);
-  background: var(--bg-elevated);
-  border-radius: 2px;
-  color: var(--text-muted);
+  background: var(--bg-surface);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
 }
 
 .soon-badge {
   font-family: var(--font-mono);
   font-size: 0.7rem;
   font-weight: 700;
-  color: var(--text-muted);
+  color: var(--text-primary);
   border: 1px solid var(--border);
-  background: var(--bg-elevated);
+  background: var(--bg-surface);
 }
 
 .coming-soon-box {
@@ -1633,15 +1633,15 @@ tr.is-out-row td {
 }
 
 .conn-note.is-ok {
-  border-color: #0a0a0a;
-  background: #f4f4f1;
-  color: #0a0a0a;
+  border-color: var(--border);
+  background: var(--bg-surface);
+  color: var(--text-primary);
 }
 
 .conn-note.is-err {
-  border-color: #0a0a0a;
-  background: #efefef;
-  color: #0a0a0a;
+  border-color: var(--border);
+  background: var(--bg-surface);
+  color: var(--text-primary);
 }
 
 @media (max-width: 640px) {

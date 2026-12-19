@@ -66,8 +66,9 @@
               <span>Boshlash</span>
               <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#arrow-right"/></svg>
             </button>
-            <button type="button" id="w-login-btn" class="w-text-cta">
-              Kirish
+            <button type="button" id="w-login-btn" class="btn w-cta-secondary">
+              <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#user"/></svg>
+              <span>Kirish</span>
             </button>
           </div>
 
@@ -78,6 +79,14 @@
             <i aria-hidden="true"></i>
             <span><em>03</em> Dashboard</span>
           </div>
+
+          <a class="btn btn-sm w-github-btn" href="https://github.com/XDsweather/Klyra.git" target="_blank" rel="noopener noreferrer">
+            <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+              <path d="M9 18c-4.51 2-5-2-7-2" />
+            </svg>
+            <span>GitHub</span>
+          </a>
         </div>
 
         <div class="w-split-right" aria-label="Klyra agentlar tizimi">
@@ -196,7 +205,7 @@
             </div>
             <div class="form-field">
               <label class="form-label" for="log-contact">Email yoki telefon <span class="w-optional">(demo uchun ixtiyoriy)</span></label>
-              <input id="log-contact" name="contact" type="text" class="form-input" autocomplete="username" placeholder="aziz@dokon.uz yoki bo‘sh qoldiring" maxlength="160" />
+              <input id="log-contact" name="contact" type="text" class="form-input" autocomplete="username" placeholder="aziz@navoitech.uz" maxlength="160" />
             </div>
             <div class="form-field">
               <label class="form-label" for="log-password">Parol</label>
@@ -206,6 +215,13 @@
                   <svg class="ic" width="16" height="16" aria-hidden="true"><use href="vendor/icons.svg#eye"/></svg>
                 </button>
               </div>
+            </div>
+            <div class="w-demo-hint">
+              <div>
+                <svg class="ic" width="14" height="14" aria-hidden="true"><use href="vendor/icons.svg#info"/></svg>
+                <span>Demo: <strong class="mono">aziz@navoitech.uz</strong> / <strong class="mono">klyra2026</strong></span>
+              </div>
+              <button type="button" id="w-fill-demo-btn" class="btn btn-sm">To‘ldirish</button>
             </div>
             <label class="w-check-row">
               <input type="checkbox" id="log-add-biz" />

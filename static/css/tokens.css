@@ -29,18 +29,18 @@
   /* Swiss Monochrome Semantic Ink (Pure Black & White) */
   --ok: #0a0a0a;
   --ok-text: #0a0a0a;
-  --ok-soft: #f4f4f1;
-  --ok-border: #0a0a0a;
+  --ok-soft: #ffffff;
+  --ok-border: #dfdfd9;
 
   --warn: #3f3f3a;
   --warn-text: #262626;
-  --warn-soft: #f7f7f5;
-  --warn-border: #a3a39c;
+  --warn-soft: #ffffff;
+  --warn-border: #dfdfd9;
 
   --danger: #0a0a0a;
   --danger-text: #0a0a0a;
-  --danger-soft: #efefef;
-  --danger-border: #0a0a0a;
+  --danger-soft: #ffffff;
+  --danger-border: #dfdfd9;
 
   /* Typography */
   --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
