@@ -144,21 +144,29 @@ class Sales(SubAgent):
         ]
         prompt = (
             f"{self.system_prompt(t)} Business: {biz.get('name', '')} ({biz.get('type', '')}), "
-            f"hours {biz.get('hours', '')}. Reply naturally and concisely (1-3 sentences) in {lang_name}. "
-            f"Goal: {goal}. Use ONLY the exact product names, prices, and stock counts from the JSON data. "
+            f"hours {biz.get('hours', '')}. Reply naturally and concisely (1-2 short sentences) in {lang_name}. "
+            + ("Use ONLY Latin script (write so'm with Latin m, never Cyrillic). " if not t.ru else "")
+            + f"Goal: {goal}. Use ONLY the exact product names, prices, and stock counts from the JSON data. "
             "Never invent prices, discounts, or extra numbers."
         )
         payload = db.pack({"customer_message": security.wrap(security.redact(t.text)), "products": facts})
         reply = await llm.chat(llm.message(prompt, payload), agent=self.name)
         if not reply:
             return None
-        reply = reply.strip()
+        reply = re.sub(r"\b[sс][oо]['’‘`]?[mм]\b", "so‘m", reply.strip(), flags=re.I)
         if (
             len(reply) > 450
             or security.guard(reply) != "safe"
             or re.search(r"bepul|бесплат|tekin|chegirma|скидк", reply.lower())
             or not _no_foreign_numbers(reply, items)
-            or t.ru != bool(re.search("[а-яА-ЯёЁ]", _strip_verified(reply, items)))
+            or (
+                not t.ru
+                and bool(re.search("[а-яА-ЯёЁ]{2,}", _strip_verified(reply, items)))
+            )
+            or (
+                t.ru
+                and not bool(re.search("[а-яА-ЯёЁ]", _strip_verified(reply, items)))
+            )
         ):
             return None
         if len(items) == 1 and money(items[0]["price"]) not in reply and str(items[0]["price"]) not in reply:
@@ -170,7 +178,7 @@ class Sales(SubAgent):
         notes = json.loads(t.customer["notes"])
         catalog = db.products(t.org)
         found = search(catalog, text)
-        if re.search(r"bekor|отмен", text):
+        if re.search(r"bekor|tozala|o['’‘`]?chir|отмен|очист|удал", text):
             return Result(t.say("Savat tozalandi.", "Корзина очищена."), {"notes": {}})
         if re.search(r"ish vaqt|soat nech|qachon ochiq|время работы|график|открыт", text):
             return Result(t.say("Ish vaqti ", "Время работы ") + db.business()["hours"])
@@ -228,14 +236,16 @@ class Sales(SubAgent):
                     None,
                 )
             if not p:
-                if not selecting and in_stock:
-                    natural = await self._conversational_reply(
-                        t,
-                        in_stock[:4],
-                        "Answer the customer's question helpfully using available catalog items and ask what they would like to order",
+                if not selecting:
+                    ctx_items = in_stock[:4] or catalog[:4]
+                    goal = (
+                        "Answer the customer's question helpfully using available catalog items and ask what they would like to order"
+                        if in_stock
+                        else "Give a very brief polite reply in Uzbek stating: 'Hozir omborda mahsulotlar tugagan. Yangi qoldiq kiritish uchun yozing.'"
                     )
+                    natural = await self._conversational_reply(t, ctx_items, goal)
                     if natural:
-                        return Result(natural, {"products": in_stock[:4], "llm_natural": True})
+                        return Result(natural, {"products": ctx_items, "llm_natural": True})
                 return Result(
                     t.say(
                         "Qaysi mahsulotni izlayapsiz? Masalan, ",

@@ -314,9 +314,9 @@ async def _generate(messages: list, schema=None, agent=None):
                 if provider == "ollama":
                     if options[0][0] != "ollama":
                         _trace.set("Lokal model · " + model)
-                    call = _local(model, messages, schema, limit=80 if short else 260)
+                    call = _local(model, messages, schema, limit=(80 if schema else 160) if short else 260)
                 else:
-                    call = _cloud(provider, model, messages, schema, limit=80 if short else 500)
+                    call = _cloud(provider, model, messages, schema, limit=(80 if schema else 160) if short else 500)
                 text = (
                     await call
                     if provider == "ollama"

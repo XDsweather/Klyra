@@ -428,6 +428,36 @@ async def import_products_merge(file: UploadFile):
     return {"ok": True, "added": added, "updated": updated, "products_count": added + updated}
 
 
+@app.post("/api/products/{pid}")
+async def update_product(pid: int, body: ProductCreate):
+    import json
+
+    from .security import norm
+
+    org = oid()
+    items = db.products(org)
+    cur = next((p for p in items if p["id"] == pid), None)
+    if not cur:
+        raise HTTPException(404, "Mahsulot topilmadi")
+    new_norm = norm(body.name)
+    if any(p["id"] != pid and norm(p["name"]) == new_norm for p in items):
+        raise HTTPException(422, "Bu mahsulot nomi katalogda allaqachon mavjud")
+    attrs = {"description": body.description} if body.description else {}
+    with db.connection() as c:
+        c.execute(
+            "UPDATE products SET name=?, category=?, price=?, stock=?, attributes_json=? WHERE id=? AND business_id=?",
+            (body.name, body.category, body.price, body.stock, json.dumps(attrs, ensure_ascii=False), pid, org),
+        )
+        delta = body.stock - int(cur["stock"])
+        if delta != 0:
+            c.execute(
+                "INSERT INTO inventory_ledger(product_id,delta,reason,created_at) VALUES(?,?,?,datetime('now'))",
+                (pid, delta, "owner_edit"),
+            )
+    updated = next(p for p in db.products(org) if p["id"] == pid)
+    return {"ok": True, "product": updated}
+
+
 @app.post("/api/products/{pid}/stock")
 async def adjust_product_stock(pid: int, body: ProductStockDelta):
     org = oid()
@@ -592,6 +622,7 @@ async def get_integrations():
             "model": llm.local_default(),
             "status": await llm.health(),
             "is_remote": cfg.has_remote(),
+            "models": [m for m in await llm.local_models(cfg.OLLAMA) if "embed" not in m.lower()],
         },
         "supabase": {
             **supabase_sync.status(),

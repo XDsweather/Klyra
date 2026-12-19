@@ -7,7 +7,91 @@
   <title>Klyra Business — Katalog va Ombor</title>
   <link rel="stylesheet" href="./css/tokens.css" />
   <link rel="stylesheet" href="./css/base.css" />
-  <link rel="stylesheet" href="./css/pages.css" />
+  <link rel="stylesheet" href="./css/pages.css?v=3" />
+  <style>
+    .cat-edit-btn {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #ffffff;
+      color: #0a0a0a;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .cat-edit-btn:hover {
+      background: #0a0a0a;
+      color: #ffffff;
+      border-color: #0a0a0a;
+    }
+    .cat-edit-btn svg {
+      width: 16px;
+      height: 16px;
+      min-width: 16px;
+      min-height: 16px;
+      flex-shrink: 0;
+      display: block;
+    }
+    .prod-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      background: rgba(10, 10, 10, 0.48);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .prod-modal-backdrop[hidden] {
+      display: none !important;
+    }
+    .prod-modal-card {
+      width: 100%;
+      max-width: 520px;
+      background: #ffffff;
+      border: 1.5px solid #0a0a0a;
+      border-radius: 8px;
+      padding: 22px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+    }
+    .prod-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .prod-modal-head h3 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: #0a0a0a;
+    }
+    .prod-modal-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .prod-modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    @media (max-width: 540px) {
+      .prod-modal-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#main-content" data-i18n="skip_to_main">Asosiy kontentga o'tish</a>
@@ -43,36 +127,6 @@
                 </button>
               </div>
 
-              <!-- Inline Add Product Form -->
-              <form id="add-product-form" class="add-prod-form" hidden>
-                <div class="add-prod-grid">
-                  <div class="form-field">
-                    <label class="form-label" for="np-name">Nomi</label>
-                    <input id="np-name" type="text" class="form-input" placeholder="Masalan: Somsa (go‘shtli)" required maxlength="120" />
-                  </div>
-                  <div class="form-field">
-                    <label class="form-label" for="np-category">Kategoriya</label>
-                    <input id="np-category" type="text" class="form-input" placeholder="Masalan: Pishiriq" required maxlength="120" />
-                  </div>
-                  <div class="form-field">
-                    <label class="form-label" for="np-price">Narxi (so‘m)</label>
-                    <input id="np-price" type="number" min="0" step="1" class="form-input mono" placeholder="12000" required />
-                  </div>
-                  <div class="form-field">
-                    <label class="form-label" for="np-stock">Qoldiq</label>
-                    <input id="np-stock" type="number" min="0" step="1" class="form-input mono" placeholder="15" required />
-                  </div>
-                </div>
-                <div class="add-prod-row2">
-                  <input id="np-desc" type="text" class="form-input" placeholder="Qisqa tavsif (ixtiyoriy)" maxlength="600" />
-                  <div class="add-prod-actions">
-                    <button type="button" id="cancel-add-product" class="btn btn-sm">Bekor</button>
-                    <button type="submit" id="save-new-product" class="btn btn-sm btn-primary">Saqlash</button>
-                  </div>
-                </div>
-                <div id="np-err" class="cat-err" hidden></div>
-              </form>
-
               <div class="panel-body">
                 <div class="table-wrap">
                   <table class="data-table">
@@ -83,6 +137,7 @@
                         <th>Narxi</th>
                         <th>Qoldiq</th>
                         <th>Holat</th>
+                        <th aria-label="Tahrirlash" style="width:56px;"></th>
                       </tr>
                     </thead>
                     <tbody id="cat-tbody"></tbody>
@@ -173,12 +228,53 @@
     </div>
   </div>
 
+  <!-- Product Add / Edit Modal -->
+  <div id="product-modal" class="prod-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="prod-modal-title" hidden>
+    <div class="prod-modal-card">
+      <div class="prod-modal-head">
+        <h3 id="prod-modal-title">Yangi mahsulot qo‘shish</h3>
+        <button type="button" id="prod-modal-close" class="btn btn-sm btn-ghost" aria-label="Yopish">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="add-product-form">
+        <div class="prod-modal-grid">
+          <div class="form-field">
+            <label class="form-label" for="np-name">Nomi</label>
+            <input id="np-name" type="text" class="form-input" placeholder="Masalan: Karton quti (L)" required maxlength="120" />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="np-category">Kategoriya</label>
+            <input id="np-category" type="text" class="form-input" placeholder="Masalan: Qadoqlash" required maxlength="120" />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="np-price">Narxi (so‘m)</label>
+            <input id="np-price" type="number" min="0" step="1" class="form-input mono" placeholder="14000" required />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="np-stock">Qoldiq</label>
+            <input id="np-stock" type="number" min="0" step="1" class="form-input mono" placeholder="10" required />
+          </div>
+        </div>
+        <div class="form-field" style="margin-top:14px;">
+          <label class="form-label" for="np-desc">Qisqa tavsif (ixtiyoriy)</label>
+          <input id="np-desc" type="text" class="form-input" placeholder="O‘lchami, rangi yoki xususiyati..." maxlength="600" />
+        </div>
+        <div id="np-err" class="cat-err" style="margin-top:10px;" hidden></div>
+        <div class="prod-modal-actions">
+          <button type="button" id="cancel-add-product" class="btn">Bekor</button>
+          <button type="submit" id="save-new-product" class="btn btn-primary">Saqlash</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="./js/icons.js"></script>
   <script src="./js/i18n.js"></script>
   <script src="./js/mock-data.js"></script>
-  <script src="./js/api.js"></script>
+  <script src="./js/api.js?v=2"></script>
   <script src="./js/shell.js"></script>
   <script src="./js/chat-widget.js"></script>
-  <script src="./js/onboarding.js"></script>
+  <script src="./js/onboarding.js?v=3"></script>
 </body>
 </html>

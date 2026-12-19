@@ -98,10 +98,10 @@ a {
 .agent-dot.agent-sales     { background: #ffffff; border-color: #111111; color: #0a0a0a; }
 .agent-dot.agent-marketing { background: #f4f4f1; border-color: #d4d4ce; color: #0a0a0a; }
 .agent-dot.agent-vision    { background: #ffffff; border-color: #a3a39b; color: #0a0a0a; }
-.agent-dot.agent-warehouse { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+.agent-dot.agent-warehouse { background: #ffffff; border-color: #0a0a0a; color: #0a0a0a; }
 .agent-dot.agent-archive   { background: #f4f4f1; border-color: #a3a39b; color: #0a0a0a; }
-.agent-dot.agent-reporter  { background: #ecfdf3; border-color: #86efac; color: #14532d; }
-.agent-dot.agent-guard     { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+.agent-dot.agent-reporter  { background: #f4f4f1; border-color: #0a0a0a; color: #0a0a0a; }
+.agent-dot.agent-guard     { background: #0a0a0a; border-color: #0a0a0a; color: #ffffff; }
 
 /* Skip link */
 .skip-link {
@@ -546,23 +546,27 @@ a {
 }
 
 .btn-ok {
-  background: var(--ok-soft);
-  border-color: var(--ok-border);
-  color: var(--ok-text);
+  background: #ffffff;
+  border-color: #0a0a0a;
+  color: #0a0a0a;
 }
 
 .btn-ok:hover:not(:disabled) {
-  background: #dcfce7;
+  background: #0a0a0a;
+  color: #ffffff;
+  border-color: #0a0a0a;
 }
 
 .btn-danger {
-  background: var(--danger-soft);
-  border-color: var(--danger-border);
-  color: var(--danger-text);
+  background: #f4f4f1;
+  border-color: #0a0a0a;
+  color: #0a0a0a;
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: #fee2e2;
+  background: #0a0a0a;
+  color: #ffffff;
+  border-color: #0a0a0a;
 }
 
 .btn-sm {

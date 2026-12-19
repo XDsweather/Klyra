@@ -30,13 +30,9 @@
       <div class="chat-header">
         <div>
           <div style="font-weight:800;font-size:0.95rem;" data-i18n="chat_title">${escapeHtml(t('chat_title'))}</div>
-          <div style="font-size:0.74rem;color:var(--text-secondary);" id="chat-mode-sub">Mijoz rejimi · / buyruqlar yopiq</div>
+          <div style="font-size:0.74rem;color:var(--text-secondary);" id="chat-mode-sub">Savdo, ombor, hisobot va buyruqlar faol</div>
         </div>
         <button type="button" id="chat-close-btn" class="btn btn-sm btn-ghost" aria-label="${escapeHtml(t('close_btn'))}">${icon('x', 16)}</button>
-      </div>
-      <div class="chat-mode-bar" role="group" aria-label="Chat rejimi">
-        <button type="button" class="chat-mode-btn is-active" data-mode="customer">Mijoz rejimi</button>
-        <button type="button" class="chat-mode-btn" data-mode="owner">Rahbar rejimi</button>
       </div>
       <div id="chat-messages" class="chat-messages" aria-live="polite">
         <div class="chat-bubble is-bot">${escapeHtml(t('chat_welcome'))}</div>
@@ -58,24 +54,15 @@
     const sendBtn = document.getElementById('chat-send-btn');
     const closeBtn = document.getElementById('chat-close-btn');
     const modeSubEl = document.getElementById('chat-mode-sub');
-    let chatMode = 'customer';
+    let chatMode = 'owner';
 
-    function setMode(nextMode) {
-      chatMode = nextMode === 'owner' ? 'owner' : 'customer';
-      drawer.querySelectorAll('.chat-mode-btn').forEach((btn) => {
-        btn.classList.toggle('is-active', btn.getAttribute('data-mode') === chatMode);
-      });
+    function setMode() {
+      chatMode = 'owner';
       if (modeSubEl) {
-        modeSubEl.textContent = chatMode === 'owner'
-          ? 'Rahbar rejimi · /stock, /report, /post faol'
-          : 'Mijoz rejimi · / buyruqlar bloklanadi';
+        modeSubEl.textContent = 'Savdo, ombor, hisobot va buyruqlar faol';
       }
       loadDynamicChips();
     }
-
-    drawer.querySelectorAll('.chat-mode-btn').forEach((btn) => {
-      btn.addEventListener('click', () => setMode(btn.getAttribute('data-mode')));
-    });
 
     function toggleDrawer(open) {
       const next = typeof open === 'boolean' ? open : drawer.hidden;

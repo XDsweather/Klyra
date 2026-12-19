@@ -31,6 +31,7 @@
 
   let selectedProvider = 'ollama';
   let currentOverrides = {};
+  let installedOllamaModels = [];
 
   function anyCloudOverride() {
     return Object.values(currentOverrides).some((cfg) => cfg && cfg.provider && cfg.provider !== 'ollama');
@@ -63,21 +64,32 @@
     refreshCloudAlert();
 
     const modelInput = document.getElementById('set-model');
-    const presets = PRESETS[provider] || [];
+    const presets = provider === 'ollama' && installedOllamaModels.length > 0
+      ? installedOllamaModels.map((m) => ({ model: m, label: m }))
+      : (PRESETS[provider] || []);
     if (!keepModel && presets.length > 0) {
       modelInput.value = presets[0].model;
     }
 
     const hwHint = document.getElementById('model-hw-hint');
-    if (hwHint) hwHint.hidden = provider !== 'ollama';
+    if (hwHint) {
+      hwHint.hidden = provider !== 'ollama';
+      if (provider === 'ollama' && installedOllamaModels.length > 0) {
+        hwHint.textContent = `O‘rnatilgan modellar (${installedOllamaModels.length} ta) — bosib tanlang va "Sozlamalarni saqlash" ni bosing. 4B model tezroq ishlaydi.`;
+      }
+    }
 
+    const currentModel = modelInput.value.trim();
     const presetsWrap = document.getElementById('model-presets');
-    presetsWrap.innerHTML = presets.map((p) =>
-      `<button type="button" class="chat-chip js-preset-model" data-model="${escapeHtml(p.model)}">${escapeHtml(p.label)}</button>`
-    ).join('');
+    presetsWrap.innerHTML = presets.map((p) => {
+      const active = p.model === currentModel || `${p.model}:latest` === currentModel;
+      const cls = active ? 'btn btn-sm btn-primary js-preset-model' : 'chat-chip js-preset-model';
+      return `<button type="button" class="${cls}" data-model="${escapeHtml(p.model)}">${escapeHtml(p.label)}</button>`;
+    }).join('');
     presetsWrap.querySelectorAll('.js-preset-model').forEach((btn) => {
       btn.addEventListener('click', () => {
         modelInput.value = btn.getAttribute('data-model');
+        updateProviderUI(provider, true);
       });
     });
   }
@@ -295,6 +307,10 @@
           const ok = info.ollama.status === 'ok';
           oBadge.textContent = ok ? 'Faol' : (info.ollama.status === 'fallback' ? 'Zaxira' : 'O‘chiq');
           oBadge.className = `badge ${ok ? 'badge-ok' : (info.ollama.status === 'fallback' ? 'badge-warn' : 'badge-danger')}`;
+        }
+        if (Array.isArray(info.ollama.models)) {
+          installedOllamaModels = info.ollama.models;
+          updateProviderUI(selectedProvider, true);
         }
       } catch (_) {}
     }

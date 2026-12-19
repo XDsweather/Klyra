@@ -6,6 +6,8 @@
 
   let selectedFile = null;
   let currentBiz = null;
+  let catalogItems = [];
+  let editingProductId = null;
 
   function ensureSelectOption(selectEl, value) {
     if (!selectEl || !value) return;
@@ -36,11 +38,12 @@
     const tbody = document.getElementById('cat-tbody');
     const countEl = document.getElementById('cat-count');
     const rows = Array.isArray(items) ? items : [];
+    catalogItems = rows;
     if (countEl) countEl.textContent = String(rows.length);
     if (!tbody) return;
 
     if (rows.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state">${icon('package', 22)}<span>Katalogda mahsulot yo‘q. Yuqoridagi “+ Mahsulot qo‘shish” tugmasini bosing.</span></div></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state">${icon('package', 22)}<span>Katalogda mahsulot yo‘q. Yuqoridagi “+ Mahsulot qo‘shish” tugmasini bosing.</span></div></td></tr>`;
       return;
     }
 
@@ -69,9 +72,34 @@
             </div>
           </td>
           <td>${statusBadge}</td>
+          <td style="text-align:right;">
+            <button type="button" class="cat-edit-btn js-edit-prod" data-id="${escapeHtml(p.id)}" aria-label="Tahrirlash" title="Tahrirlash">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            </button>
+          </td>
         </tr>
       `;
     }).join('');
+
+    tbody.querySelectorAll('.js-edit-prod').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = Number(btn.getAttribute('data-id'));
+        const p = catalogItems.find((x) => Number(x.id) === id);
+        if (!p) return;
+        editingProductId = id;
+        const modal = document.getElementById('product-modal');
+        document.getElementById('prod-modal-title').textContent = 'Mahsulotni tahrirlash';
+        document.getElementById('np-name').value = p.name || '';
+        document.getElementById('np-category').value = p.category || '';
+        document.getElementById('np-price').value = Number(p.price ?? 0);
+        document.getElementById('np-stock').value = Number(p.stock ?? 0);
+        document.getElementById('np-desc').value = p.description || '';
+        document.getElementById('save-new-product').textContent = 'Yangilash';
+        document.getElementById('np-err').hidden = true;
+        if (modal) modal.hidden = false;
+        document.getElementById('np-name').focus();
+      });
+    });
 
     tbody.querySelectorAll('.js-stock-step').forEach((btn) => {
       btn.addEventListener('click', async () => {
@@ -125,23 +153,39 @@
       });
     }
 
-    // Add product collapsible form
+    // Add / Edit product modal
     const toggleBtn = document.getElementById('toggle-add-product');
+    const prodModal = document.getElementById('product-modal');
+    const prodModalClose = document.getElementById('prod-modal-close');
     const addForm = document.getElementById('add-product-form');
     const cancelBtn = document.getElementById('cancel-add-product');
     const npErr = document.getElementById('np-err');
 
-    toggleBtn.addEventListener('click', () => {
-      addForm.hidden = !addForm.hidden;
-      npErr.hidden = true;
-      if (!addForm.hidden) {
-        document.getElementById('np-name').focus();
-      }
-    });
-    cancelBtn.addEventListener('click', () => {
-      addForm.hidden = true;
+    function closeProductModal() {
+      editingProductId = null;
+      if (prodModal) prodModal.hidden = true;
       addForm.reset();
+      document.getElementById('save-new-product').textContent = 'Saqlash';
+      document.getElementById('prod-modal-title').textContent = 'Yangi mahsulot qo‘shish';
       npErr.hidden = true;
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      editingProductId = null;
+      addForm.reset();
+      document.getElementById('save-new-product').textContent = 'Saqlash';
+      document.getElementById('prod-modal-title').textContent = 'Yangi mahsulot qo‘shish';
+      npErr.hidden = true;
+      if (prodModal) prodModal.hidden = false;
+      document.getElementById('np-name').focus();
+    });
+    cancelBtn.addEventListener('click', closeProductModal);
+    prodModalClose?.addEventListener('click', closeProductModal);
+    prodModal?.addEventListener('click', (e) => {
+      if (e.target === prodModal) closeProductModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && prodModal && !prodModal.hidden) closeProductModal();
     });
 
     addForm.addEventListener('submit', async (e) => {
@@ -157,15 +201,17 @@
           stock: Number(document.getElementById('np-stock').value),
           description: document.getElementById('np-desc').value.trim(),
         };
-        const res = await api.addProduct(payload);
+        const isEdit = editingProductId !== null;
+        const res = isEdit
+          ? await api.updateProduct(editingProductId, payload)
+          : await api.addProduct(payload);
         if (res && res.ok) {
-          showToast(`“${payload.name}” katalogga qo‘shildi`, 'ok');
-          addForm.reset();
-          addForm.hidden = true;
+          showToast(isEdit ? `“${payload.name}” yangilandi` : `“${payload.name}” katalogga qo‘shildi`, 'ok');
+          closeProductModal();
           await loadCatalog();
           window.KlyraChatWidget.refreshChips();
         } else {
-          throw new Error('Mahsulot qo‘shib bo‘lmadi.');
+          throw new Error(isEdit ? 'Mahsulotni yangilab bo‘lmadi.' : 'Mahsulot qo‘shib bo‘lmadi.');
         }
       } catch (err) {
         npErr.textContent = err.message;

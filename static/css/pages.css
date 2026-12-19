@@ -1633,15 +1633,15 @@ tr.is-out-row td {
 }
 
 .conn-note.is-ok {
-  border-color: var(--ok-border, #16a34a);
-  background: var(--ok-bg, #f0fdf4);
-  color: var(--ok-text, #166534);
+  border-color: #0a0a0a;
+  background: #f4f4f1;
+  color: #0a0a0a;
 }
 
 .conn-note.is-err {
-  border-color: var(--danger-border, #dc2626);
-  background: var(--danger-bg, #fef2f2);
-  color: var(--danger-text, #991b1b);
+  border-color: #0a0a0a;
+  background: #efefef;
+  color: #0a0a0a;
 }
 
 @media (max-width: 640px) {

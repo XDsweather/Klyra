@@ -211,6 +211,15 @@
         body: JSON.stringify({ delta }),
       });
     },
+    async updateProduct(id, payload) {
+      await ensureInit();
+      if (MOCK) return { ok: true, product: Object.assign({ id }, payload) };
+      return request(`/api/products/${encodeURIComponent(id)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+    },
     async updateBusinessProfile(payload) {
       await ensureInit();
       if (MOCK) return window.KlyraMock.updateBusinessProfile(payload);
